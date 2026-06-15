@@ -17,7 +17,7 @@ You need three things on your computer:
 Then, in Claude Code, paste this one line and hit enter:
 
 ```
-Clone https://github.com/yana-shurpik/competitor-dashboard, cd into it, then run the framegen-onboard skill to set up the dashboard for my brand.
+Clone https://github.com/yanashurpik/competitor-dashboard, cd into it, then run the framegen-onboard skill to set up the dashboard for my brand.
 ```
 
 Claude will:
@@ -85,7 +85,7 @@ If you want to skip the chat-based onboarding and configure the dashboard by han
 ### 1. Clone and install
 
 ```bash
-git clone https://github.com/yana-shurpik/competitor-dashboard
+git clone https://github.com/yanashurpik/competitor-dashboard
 cd competitor-dashboard
 python3 -m venv .venv
 source .venv/bin/activate
