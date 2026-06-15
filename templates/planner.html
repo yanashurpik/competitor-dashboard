@@ -1,0 +1,394 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>{{ brand.name }} — Content Planner</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:ital,wght@0,400;0,500;0,600;0,700;0,800;1,400;1,500&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#e9dcc6; --frame:#fbf7f0; --card:#fff;
+  --ink:#221a0e; --ink-2:#5d5345; --muted:#9d917f;
+  --accent:#ee8a5f; --accent-deep:#c5603a; --accent-soft:#fbe6d4;
+  --mint:#e3f0e7; --mint-ink:#3f7a59; --peach:#fbe9d7; --pink:#f8e7ea; --pink-ink:#b5677c;
+  --border:#efe7da; --border-2:#f1ece3; --hairline:rgba(34,26,14,.06);
+  --r:16px; --r-lg:22px; --r-xl:28px;
+  --shadow:0 1px 2px rgba(80,50,20,.04),0 8px 24px -12px rgba(80,50,20,.10);
+  --shadow-lg:0 30px 70px -28px rgba(70,45,15,.45);
+  --font:'Plus Jakarta Sans',-apple-system,BlinkMacSystemFont,sans-serif;
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
+html,body{height:100%;}
+body{font-family:var(--font);background:var(--bg);color:var(--ink);font-size:14px;line-height:1.55;-webkit-font-smoothing:antialiased;}
+
+.app-frame{position:fixed;inset:22px;background:var(--frame);border-radius:var(--r-xl);box-shadow:var(--shadow-lg);display:flex;overflow:hidden;}
+
+/* SIDEBAR */
+.sidebar{width:244px;flex-shrink:0;display:flex;flex-direction:column;padding:24px 16px 18px;}
+.brand{display:flex;align-items:center;gap:11px;padding:0 8px 6px;margin-bottom:18px;}
+.brand-mark{width:34px;height:34px;border-radius:11px;background:linear-gradient(150deg,#f3a07a,var(--accent));display:flex;align-items:center;justify-content:center;box-shadow:0 6px 14px -6px var(--accent);flex-shrink:0;}
+.brand-name{font-weight:800;font-size:19px;color:var(--ink);letter-spacing:-.02em;}
+.side-nav{display:flex;flex-direction:column;gap:3px;margin-bottom:22px;}
+.nav-item{display:flex;align-items:center;gap:12px;padding:10px 12px;border:none;background:none;border-radius:13px;font-family:inherit;font-size:14px;font-weight:600;color:var(--ink-2);cursor:pointer;text-align:left;text-decoration:none;transition:background .12s,color .12s;}
+.nav-item svg{color:var(--muted);transition:color .12s;flex-shrink:0;}
+.nav-item:hover{background:#fff;color:var(--ink);}
+.nav-item.active{background:var(--ink);color:#fff;box-shadow:0 8px 18px -10px rgba(34,26,14,.6);}
+.nav-item.active svg{color:#fff;}
+
+/* LEGEND */
+.legend{margin-top:auto;padding:4px 10px 2px;display:flex;flex-direction:column;gap:9px;}
+.legend-title{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.09em;color:var(--muted);margin-bottom:3px;}
+.legend-item{display:flex;align-items:center;gap:9px;font-size:12.5px;color:var(--ink-2);}
+.legend-dot{width:9px;height:9px;border-radius:50%;flex-shrink:0;}
+.legend-dot.reel{background:var(--accent);} .legend-dot.carousel{background:var(--mint-ink);}
+.legend-dot.story-fmt{background:var(--pink-ink);} .legend-dot.static{background:#8fb9d4;}
+
+/* MAIN */
+.main-col{flex:1;min-width:0;display:flex;flex-direction:column;overflow:hidden;}
+.topbar{flex-shrink:0;display:flex;align-items:center;justify-content:space-between;gap:20px;padding:24px 30px 12px;}
+.topbar-title h1{font-size:24px;font-weight:800;color:var(--ink);letter-spacing:-.025em;line-height:1.1;}
+.topbar-sub{font-size:13px;color:var(--muted);margin-top:3px;}
+.main{flex:1;min-height:0;overflow-y:auto;overflow-x:hidden;padding:16px 30px 30px;}
+
+/* PLANNER */
+.planner-view{display:flex;flex-direction:column;gap:20px;}
+.planner-bar{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;}
+.cal-nav{display:flex;align-items:center;gap:10px;}
+.cal-arrow{width:36px;height:36px;border-radius:11px;border:1px solid var(--border);background:#fff;color:var(--ink-2);font-size:20px;line-height:1;cursor:pointer;font-family:inherit;display:flex;align-items:center;justify-content:center;transition:transform .12s,color .12s;box-shadow:var(--shadow);}
+.cal-arrow:hover{color:var(--ink);transform:translateY(-1px);}
+.cal-month{font-size:20px;font-weight:800;color:var(--ink);letter-spacing:-.02em;min-width:178px;text-align:center;}
+.cal-today{margin-left:6px;border:1px solid var(--border);background:#fff;border-radius:11px;padding:9px 16px;font-family:inherit;font-size:13px;font-weight:600;color:var(--ink-2);cursor:pointer;transition:color .12s,transform .12s;box-shadow:var(--shadow);}
+.cal-today:hover{color:var(--ink);transform:translateY(-1px);}
+.run-btn{background:var(--ink);color:#fff;border:none;border-radius:14px;padding:11px 20px;font-size:13.5px;font-weight:600;font-family:inherit;cursor:pointer;display:flex;align-items:center;gap:8px;transition:transform .12s,background .15s;white-space:nowrap;box-shadow:0 8px 18px -10px rgba(34,26,14,.7);}
+.run-btn:hover{transform:translateY(-1px);background:#322716;}
+
+.card{background:var(--card);border:1px solid var(--border-2);border-radius:var(--r-lg);box-shadow:var(--shadow);}
+.cal-card{padding:20px;}
+.cal-weekdays{display:grid;grid-template-columns:repeat(7,1fr);gap:8px;margin-bottom:10px;}
+.cal-weekdays span{text-align:left;padding-left:4px;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.07em;color:var(--muted);}
+.cal-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:8px;}
+.cal-cell{min-height:108px;min-width:0;background:#faf6ef;border:1px solid transparent;border-radius:14px;padding:8px 8px 9px;cursor:pointer;display:flex;flex-direction:column;gap:6px;transition:background .12s,border-color .12s,box-shadow .12s;}
+.cal-cell:hover{background:#fff;border-color:var(--border);box-shadow:var(--shadow);}
+.cal-cell.blank{background:transparent;cursor:default;border:none;box-shadow:none;}
+.cal-cell.today{background:var(--accent-soft);border-color:var(--accent);}
+.cal-date{display:flex;align-items:center;justify-content:space-between;}
+.cal-daynum{font-size:13px;font-weight:700;color:var(--ink-2);width:24px;height:24px;display:flex;align-items:center;justify-content:center;}
+.cal-cell.today .cal-daynum{background:var(--accent);color:#fff;border-radius:50%;}
+.cal-add{font-size:16px;color:var(--muted);line-height:1;opacity:0;transition:opacity .12s;}
+.cal-cell:hover .cal-add{opacity:1;}
+.cal-chips{display:flex;flex-direction:column;gap:4px;overflow:hidden;}
+.cal-chip{display:flex;align-items:center;gap:6px;min-width:0;font-size:11.5px;font-weight:600;color:var(--ink-2);background:#fff;border-radius:8px;padding:4px 7px;cursor:pointer;transition:transform .1s;}
+.cal-cell.today .cal-chip{background:#fff;}
+.cal-chip:hover{transform:translateY(-1px);}
+.cal-chip-dot{width:7px;height:7px;border-radius:50%;background:var(--muted);flex-shrink:0;}
+.cal-chip-text{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.cal-chip.reel .cal-chip-dot{background:var(--accent);}
+.cal-chip.carousel .cal-chip-dot{background:var(--mint-ink);}
+.cal-chip.story-fmt .cal-chip-dot{background:var(--pink-ink);}
+.cal-chip.static .cal-chip-dot{background:#8fb9d4;}
+.cal-more{font-size:10.5px;color:var(--muted);font-weight:600;padding-left:7px;}
+
+/* MODAL */
+.modal-backdrop{position:fixed;inset:0;background:rgba(34,26,14,.32);backdrop-filter:blur(3px);display:flex;align-items:center;justify-content:center;z-index:100;padding:24px;}
+.modal{background:var(--frame);border-radius:var(--r-xl);width:100%;max-width:460px;box-shadow:var(--shadow-lg);overflow:hidden;animation:modal-in .18s ease;}
+@keyframes modal-in{from{opacity:0;transform:translateY(10px) scale(.98);}to{opacity:1;transform:none;}}
+.modal-head{display:flex;align-items:center;justify-content:space-between;padding:22px 24px 4px;}
+.modal-head h3{font-size:18px;font-weight:800;color:var(--ink);letter-spacing:-.02em;}
+.modal-x{width:30px;height:30px;border-radius:9px;border:none;background:none;color:var(--muted);font-size:14px;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:background .12s,color .12s;}
+.modal-x:hover{background:#fff;color:var(--ink);}
+.modal-body{padding:14px 24px 4px;display:flex;flex-direction:column;gap:14px;}
+.field{display:flex;flex-direction:column;gap:6px;}
+.field-row{display:grid;grid-template-columns:1fr 1fr;gap:14px;}
+.field-label{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.07em;color:var(--muted);}
+.field-label em{font-style:normal;text-transform:none;letter-spacing:0;font-weight:500;}
+.field input,.field select,.field textarea{font-family:inherit;font-size:14px;color:var(--ink);background:#fff;border:1px solid var(--border);border-radius:12px;padding:11px 13px;width:100%;transition:border-color .12s,box-shadow .12s;resize:vertical;}
+.field input:focus,.field select:focus,.field textarea:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft);}
+.field textarea{line-height:1.5;}
+.modal-actions{display:flex;align-items:center;justify-content:space-between;padding:18px 24px 22px;margin-top:6px;}
+.modal-actions-right{display:flex;gap:10px;}
+.btn-delete{border:none;background:none;color:var(--accent-deep);font-family:inherit;font-size:13px;font-weight:600;cursor:pointer;padding:9px 4px;}
+.btn-delete:hover{text-decoration:underline;}
+.btn-ghost{border:1px solid var(--border);background:#fff;border-radius:12px;padding:10px 18px;font-family:inherit;font-size:13.5px;font-weight:600;color:var(--ink-2);cursor:pointer;transition:color .12s;}
+.btn-ghost:hover{color:var(--ink);}
+.btn-save{border:none;background:var(--ink);color:#fff;border-radius:12px;padding:10px 20px;font-family:inherit;font-size:13.5px;font-weight:600;cursor:pointer;box-shadow:0 8px 18px -10px rgba(34,26,14,.7);transition:background .12s,transform .12s;}
+.btn-save:hover{background:#322716;transform:translateY(-1px);}
+
+.main::-webkit-scrollbar,.sidebar::-webkit-scrollbar{width:9px;}
+.main::-webkit-scrollbar-thumb,.sidebar::-webkit-scrollbar-thumb{background:rgba(157,145,127,.35);border-radius:6px;border:2px solid transparent;background-clip:padding-box;}
+
+@media (max-width:720px){
+  .app-frame{inset:0;border-radius:0;}
+  .sidebar{display:none;}
+  .planner-bar{flex-wrap:wrap;}
+}
+</style>
+</head>
+<body>
+<div class="app-frame">
+
+  <aside class="sidebar">
+    <div class="brand">
+      <span class="brand-mark">
+        <svg width="22" height="22" viewBox="0 0 28 28" fill="none"><circle cx="14" cy="14" r="6" fill="#fff"/><circle cx="8" cy="8" r="3" fill="#fff" opacity=".7"/></svg>
+      </span>
+      <span class="brand-name">{{ brand.short_name }}</span>
+    </div>
+
+    <nav class="side-nav">
+      <a class="nav-item" href="{{ url_for('index') }}">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg>
+        <span>Dashboard</span>
+      </a>
+      <a class="nav-item active" href="{{ url_for('planner') }}">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="17" rx="3"/><path d="M3 9h18M8 2v4M16 2v4"/></svg>
+        <span>Planner</span>
+      </a>
+    </nav>
+
+    <div class="legend">
+      <div class="legend-title">Formats</div>
+      <div class="legend-item"><span class="legend-dot reel"></span> Reel</div>
+      <div class="legend-item"><span class="legend-dot carousel"></span> Carousel</div>
+      <div class="legend-item"><span class="legend-dot story-fmt"></span> Story</div>
+      <div class="legend-item"><span class="legend-dot static"></span> Static post</div>
+    </div>
+  </aside>
+
+  <div class="main-col">
+    <header class="topbar">
+      <div class="topbar-title">
+        <h1>Content Planner</h1>
+        <p class="topbar-sub">{{ brand.planner_sub }}</p>
+      </div>
+    </header>
+
+    <main class="main">
+      <div class="planner-view">
+        <div class="planner-bar">
+          <div class="cal-nav">
+            <button class="cal-arrow" onclick="calMove(-1)" aria-label="Previous month">‹</button>
+            <h2 class="cal-month" id="cal-month">—</h2>
+            <button class="cal-arrow" onclick="calMove(1)" aria-label="Next month">›</button>
+            <button class="cal-today" onclick="calToday()">Today</button>
+          </div>
+          <button class="run-btn" onclick="openIdeaModal()">
+            <svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 2v8M2 6h8"/></svg>
+            New idea
+          </button>
+        </div>
+
+        <div class="card cal-card">
+          <div class="cal-weekdays"><span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span><span>Sun</span></div>
+          <div class="cal-grid" id="cal-grid"></div>
+        </div>
+      </div>
+    </main>
+  </div>
+</div>
+
+<!-- IDEA MODAL -->
+<div class="modal-backdrop" id="idea-modal" style="display:none" onclick="if(event.target===this)closeIdeaModal()">
+  <div class="modal">
+    <div class="modal-head">
+      <h3 id="modal-title">New post idea</h3>
+      <button class="modal-x" onclick="closeIdeaModal()" aria-label="Close">✕</button>
+    </div>
+    <div class="modal-body">
+      <label class="field">
+        <span class="field-label">Idea</span>
+        <input type="text" id="idea-text" placeholder="e.g. 3 budget lenses that punch above their price" autocomplete="off">
+      </label>
+      <div class="field-row">
+        <label class="field"><span class="field-label">Date</span><input type="date" id="idea-date"></label>
+        <label class="field"><span class="field-label">Format</span>
+          <select id="idea-type">
+            <option value="Reel">Reel</option>
+            <option value="Carousel">Carousel</option>
+            <option value="Story">Story</option>
+            <option value="Static">Static post</option>
+          </select>
+        </label>
+      </div>
+      <label class="field">
+        <span class="field-label">Notes <em>(optional)</em></span>
+        <textarea id="idea-notes" rows="3" placeholder="Hook, references, slides…"></textarea>
+      </label>
+    </div>
+    <div class="modal-actions">
+      <button class="btn-delete" id="idea-delete" onclick="deleteIdea()">Delete</button>
+      <div class="modal-actions-right">
+        <button class="btn-ghost" onclick="closeIdeaModal()">Cancel</button>
+        <button class="btn-save" onclick="saveIdea()">Save idea</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+const PLANNER_LS_KEY='framegen_planner_ideas';
+const PLANNER_MIGRATED_KEY='framegen_planner_migrated_v1';
+let _calView=new Date();
+let _editingId=null;
+let _ideas=[];
+const TYPE_CLASS={'Reel':'reel','Carousel':'carousel','Story':'story-fmt','Static':'static'};
+
+function esc(s){return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
+function setText(id,v){const el=document.getElementById(id);if(el)el.textContent=v;}
+function ymd(d){return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');}
+
+async function fetchIdeas(){
+  try{
+    const r=await fetch('/api/planner/ideas');
+    const j=await r.json();
+    if(j&&j.ok&&Array.isArray(j.ideas))return j.ideas;
+  }catch(e){console.error('[planner] fetch failed',e);}
+  return [];
+}
+
+async function migrateLocalStorageOnce(){
+  if(localStorage.getItem(PLANNER_MIGRATED_KEY)==='1')return;
+  let legacy=[];
+  try{legacy=JSON.parse(localStorage.getItem(PLANNER_LS_KEY))||[];}catch(_){legacy=[];}
+  if(!legacy.length){
+    localStorage.setItem(PLANNER_MIGRATED_KEY,'1');
+    return;
+  }
+  let migrated=0;
+  for(const it of legacy){
+    if(!it||!it.text||!it.date)continue;
+    try{
+      const r=await fetch('/api/planner/ideas',{
+        method:'POST',
+        headers:{'Content-Type':'application/json'},
+        body:JSON.stringify({text:it.text,date:it.date,type:it.type||'Reel',notes:it.notes||''}),
+      });
+      if(r.ok)migrated++;
+    }catch(e){console.warn('[planner] migrate one failed',e);}
+  }
+  console.log(`[planner] migrated ${migrated}/${legacy.length} ideas from localStorage`);
+  // Only clear the legacy key if EVERYTHING got through — otherwise leave it as a safety net.
+  if(migrated===legacy.length){
+    localStorage.removeItem(PLANNER_LS_KEY);
+  }
+  localStorage.setItem(PLANNER_MIGRATED_KEY,'1');
+}
+
+async function refreshIdeas(){
+  _ideas=await fetchIdeas();
+  renderCalendar();
+}
+
+function renderCalendar(){
+  const grid=document.getElementById('cal-grid');
+  const label=document.getElementById('cal-month');
+  if(!grid)return;
+  const year=_calView.getFullYear(),month=_calView.getMonth();
+  label.textContent=_calView.toLocaleDateString('en-GB',{month:'long',year:'numeric'});
+  const first=new Date(year,month,1);
+  let startOffset=(first.getDay()+6)%7;
+  const daysInMonth=new Date(year,month+1,0).getDate();
+  const todayStr=ymd(new Date());
+  let cells='';
+  for(let i=0;i<startOffset;i++)cells+='<div class="cal-cell blank"></div>';
+  for(let d=1;d<=daysInMonth;d++){
+    const dateObj=new Date(year,month,d),dateStr=ymd(dateObj);
+    const dayIdeas=_ideas.filter(i=>i.date===dateStr);
+    const isToday=dateStr===todayStr;
+    const chips=dayIdeas.slice(0,3).map(i=>`<div class="cal-chip ${TYPE_CLASS[i.type]||''}" onclick="event.stopPropagation();openIdeaModal('${dateStr}',${i.id})" title="${esc(i.text)}"><span class="cal-chip-dot"></span><span class="cal-chip-text">${esc(i.text)}</span></div>`).join('');
+    const more=dayIdeas.length>3?`<div class="cal-more">+${dayIdeas.length-3} more</div>`:'';
+    cells+=`<div class="cal-cell${isToday?' today':''}" onclick="openIdeaModal('${dateStr}')"><div class="cal-date"><span class="cal-daynum">${d}</span><span class="cal-add">+</span></div><div class="cal-chips">${chips}${more}</div></div>`;
+  }
+  const total=startOffset+daysInMonth,trailing=(7-(total%7))%7;
+  for(let i=0;i<trailing;i++)cells+='<div class="cal-cell blank"></div>';
+  grid.innerHTML=cells;
+}
+function calMove(delta){_calView=new Date(_calView.getFullYear(),_calView.getMonth()+delta,1);renderCalendar();}
+function calToday(){_calView=new Date();renderCalendar();}
+
+function openIdeaModal(dateStr,ideaId){
+  _editingId=(ideaId===undefined||ideaId===null||ideaId==='')?null:Number(ideaId);
+  const modal=document.getElementById('idea-modal');
+  const delBtn=document.getElementById('idea-delete');
+  if(_editingId){
+    const idea=_ideas.find(i=>i.id===_editingId);
+    if(idea){
+      setText('modal-title','Edit post idea');
+      document.getElementById('idea-text').value=idea.text||'';
+      document.getElementById('idea-date').value=idea.date||dateStr||ymd(new Date());
+      document.getElementById('idea-type').value=idea.type||'Reel';
+      document.getElementById('idea-notes').value=idea.notes||'';
+      delBtn.style.display='';
+    }
+  }else{
+    setText('modal-title','New post idea');
+    document.getElementById('idea-text').value='';
+    document.getElementById('idea-date').value=dateStr||ymd(new Date());
+    document.getElementById('idea-type').value='Reel';
+    document.getElementById('idea-notes').value='';
+    delBtn.style.display='none';
+  }
+  modal.style.display='flex';
+  setTimeout(()=>document.getElementById('idea-text').focus(),50);
+}
+function closeIdeaModal(){document.getElementById('idea-modal').style.display='none';_editingId=null;}
+
+async function saveIdea(){
+  const text=document.getElementById('idea-text').value.trim();
+  const date=document.getElementById('idea-date').value;
+  const type=document.getElementById('idea-type').value;
+  const notes=document.getElementById('idea-notes').value.trim();
+  if(!text){document.getElementById('idea-text').focus();return;}
+  if(!date){document.getElementById('idea-date').focus();return;}
+  const saveBtn=document.querySelector('.btn-save');
+  if(saveBtn)saveBtn.disabled=true;
+  try{
+    const url=_editingId?`/api/planner/ideas/${_editingId}`:'/api/planner/ideas';
+    const method=_editingId?'PUT':'POST';
+    const r=await fetch(url,{
+      method,
+      headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({text,date,type,notes}),
+    });
+    const j=await r.json();
+    if(!r.ok||!j.ok){
+      alert('Save failed: '+(j&&j.error?j.error:'unknown error'));
+      return;
+    }
+    const dObj=new Date(date+'T00:00:00');
+    if(!isNaN(dObj))_calView=new Date(dObj.getFullYear(),dObj.getMonth(),1);
+    closeIdeaModal();
+    await refreshIdeas();
+  }finally{
+    if(saveBtn)saveBtn.disabled=false;
+  }
+}
+
+async function deleteIdea(){
+  if(!_editingId)return;
+  const delBtn=document.getElementById('idea-delete');
+  if(delBtn)delBtn.disabled=true;
+  try{
+    const r=await fetch(`/api/planner/ideas/${_editingId}`,{method:'DELETE'});
+    const j=await r.json();
+    if(!r.ok||!j.ok){
+      alert('Delete failed: '+(j&&j.error?j.error:'unknown error'));
+      return;
+    }
+    closeIdeaModal();
+    await refreshIdeas();
+  }finally{
+    if(delBtn)delBtn.disabled=false;
+  }
+}
+
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closeIdeaModal();});
+
+(async ()=>{
+  await migrateLocalStorageOnce();
+  await refreshIdeas();
+})();
+</script>
+</body>
+</html>

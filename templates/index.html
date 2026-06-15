@@ -1,0 +1,312 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{{ brand.name }} — Intelligence</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:ital,wght@0,400;0,500;0,600;0,700;0,800;1,400;1,500&display=swap" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+
+  <!-- APP FRAME -->
+  <div class="app-frame">
+
+    <!-- SIDEBAR -->
+    <aside class="sidebar">
+      <div class="brand">
+        <span class="brand-mark">
+          <svg width="22" height="22" viewBox="0 0 28 28" fill="none">
+            <circle cx="14" cy="14" r="6" fill="#fff"/>
+            <circle cx="8" cy="8" r="3" fill="#fff" opacity=".7"/>
+          </svg>
+        </span>
+        <span class="brand-name">{{ brand.short_name }}</span>
+      </div>
+
+      <nav class="main-nav">
+        <button class="main-nav-item active" id="nav-intel-btn" onclick="showIntelligenceView()">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17l5-5 4 4 8-8"/><path d="M16 8h4v4"/></svg>
+          Intelligence
+        </button>
+        <button class="main-nav-item" id="nav-carousel-btn" onclick="showCarouselView()">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
+          Carousel Generator
+        </button>
+        <a class="main-nav-item" id="nav-planner-link" href="{{ url_for('planner') }}" style="text-decoration:none">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="17" rx="3"/><path d="M3 9h18M8 2v4M16 2v4"/></svg>
+          Planner
+        </a>
+      </nav>
+
+      <div class="sidebar-head">
+        <span class="sidebar-label">Competitors</span>
+        <span class="sidebar-badge" id="sidebar-badge">—</span>
+      </div>
+      <div id="competitors-list" class="competitors-list">
+        <div class="list-placeholder">Loading...</div>
+      </div>
+
+      <div class="sidebar-foot">
+        <div class="brand-tag">Intelligence</div>
+      </div>
+    </aside>
+
+    <!-- MAIN COLUMN -->
+    <div class="main-col">
+
+      <!-- TOP BAR -->
+      <header class="topbar">
+        <div class="topbar-title">
+          <h1 id="topbar-title">{{ brand.topbar_title }}</h1>
+          <p class="topbar-sub" id="topbar-sub">{{ brand.topbar_sub }}</p>
+        </div>
+        <div class="topbar-actions" id="topbar-actions">
+          <span class="last-run-label" id="last-run-label">Not yet run</span>
+          <button class="run-btn run-btn--ghost" id="run-brief-btn" onclick="startBrief()">
+            <svg width="10" height="10" viewBox="0 0 10 10"><path d="M1 2h8M1 5h6M1 8h4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" fill="none"/></svg>
+            Generate Brief
+          </button>
+          <button class="run-btn" id="run-analysis-btn" onclick="startAnalysis()">
+            <svg width="10" height="10" viewBox="0 0 10 10"><polygon points="2,1 9,5 2,9" fill="currentColor"/></svg>
+            Analyze Competitors
+          </button>
+        </div>
+      </header>
+
+      <!-- PROGRESS -->
+      <div class="progress-wrap" id="progress-wrap" style="display:none">
+        <div class="progress-track">
+          <div class="progress-fill" id="progress-fill"></div>
+        </div>
+        <span class="progress-msg" id="progress-msg">Starting...</span>
+      </div>
+
+      <!-- CONFIG NOTICE -->
+      <div class="config-notice" id="config-notice" style="display:none">
+        Running in demo mode — add your API keys to <code>.env</code> to enable live scraping.
+        <a href="#" onclick="document.getElementById('config-notice').style.display='none'">✕</a>
+      </div>
+
+      <!-- MAIN -->
+      <main class="main">
+
+        <!-- ── COMPETITOR DETAIL VIEW ── -->
+        <div id="competitor-view" style="display:none; flex-direction:column; gap:20px">
+
+          <div class="comp-view-header">
+            <button class="back-btn" onclick="showOverview()">← Overview</button>
+            <div class="comp-view-id">
+              <div class="comp-view-avatar" id="cv-avatar"></div>
+              <div>
+                <div class="comp-view-name" id="cv-name"></div>
+                <a class="comp-view-handle" id="cv-handle" target="_blank"></a>
+              </div>
+            </div>
+          </div>
+
+          <div class="comp-view-chips" id="cv-chips"></div>
+
+          <!-- Top posts grid -->
+          <div class="card" id="cv-posts-card" style="display:none">
+            <div class="card-top"><h2 class="card-h">Top posts</h2></div>
+            <div class="top-posts-grid" id="cv-posts-grid"></div>
+          </div>
+
+          <div class="two-col">
+            <div class="card">
+              <div class="card-top"><h2 class="card-h">Strategy summary</h2></div>
+              <p class="brief-tldr" id="cv-summary">—</p>
+              <div class="subsec-label" style="margin-top:20px">Content patterns</div>
+              <ul class="findings-list" id="cv-patterns"></ul>
+            </div>
+            <div class="card">
+              <div class="card-top"><h2 class="card-h">Top hooks</h2></div>
+              <div id="cv-hooks-wrap"></div>
+            </div>
+          </div>
+
+          <div id="cv-not-analyzed" style="display:none">
+            <div class="card" style="text-align:center; padding:48px; color:var(--muted)">
+              <div style="font-family:var(--font-display); font-size:16px; font-weight:600; color:var(--ink); margin-bottom:8px">Not yet analyzed</div>
+              Hit <strong>Run Intelligence</strong> to generate a report for this competitor.
+            </div>
+          </div>
+
+        </div>
+
+        <!-- ── OVERVIEW (default) ── -->
+        <div id="overview-view" style="display:flex; flex-direction:column; gap:20px">
+
+          <!-- STAT ROW -->
+          <div class="stat-row">
+            <div class="stat-card">
+              <span class="stat-ico">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17l5-5 4 4 8-8"/><path d="M16 8h4v4"/></svg>
+              </span>
+              <div class="stat-num" id="stat-comp">—</div>
+              <div class="stat-lbl">Competitors tracked</div>
+            </div>
+            <div class="stat-card">
+              <span class="stat-ico">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4v9a5 5 0 0 0 10 0V7a3 3 0 0 0-6 0v6a1 1 0 0 0 2 0V7"/></svg>
+              </span>
+              <div class="stat-num" id="stat-hooks">—</div>
+              <div class="stat-lbl">Hooks collected</div>
+            </div>
+            <div class="stat-card">
+              <span class="stat-ico">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="17" rx="3"/><path d="M3 9h18M8 2v4M16 2v4"/></svg>
+              </span>
+              <div class="stat-num accent" id="stat-week">Wk {{ now.strftime('%U') }}</div>
+              <div class="stat-lbl">Current week · {{ now.strftime('%Y') }}</div>
+            </div>
+          </div>
+
+          <!-- BRIEF + GAPS -->
+          <div class="two-col">
+            <div class="card brief-card">
+              <div class="card-top">
+                <h2 class="card-h">Weekly brief</h2>
+                <span class="card-meta" id="brief-date">—</span>
+              </div>
+              <p class="brief-tldr" id="brief-tldr">
+                Hit <strong>Run Intelligence</strong> to generate this week's competitive brief.
+              </p>
+              <ul class="findings-list" id="findings-list"></ul>
+            </div>
+            <div class="card gaps-card">
+              <div class="card-top"><h2 class="card-h">Opportunity gaps</h2></div>
+              <ul class="gaps-list" id="gaps-list">
+                <li class="placeholder-item">Run analysis to surface gaps →</li>
+              </ul>
+              <div id="trending-section" style="display:none">
+                <div class="subsec-label">Trending hooks this week</div>
+                <ul class="trending-list" id="trending-list"></ul>
+              </div>
+            </div>
+          </div>
+
+          <!-- CAROUSEL IDEAS -->
+          <section>
+            <div class="section-head">
+              <h2 class="section-h" id="carousel-heading">4 carousel ideas for next week</h2>
+              <span class="section-meta" id="carousel-meta"></span>
+            </div>
+            <div class="carousel-grid" id="carousel-grid">
+              <div class="carousel-empty">
+                Run Intelligence to get carousel ideas based on what's working for competitors.
+              </div>
+            </div>
+          </section>
+
+          <!-- TRENDING TOOLS -->
+          <section id="tools-section" style="display:none">
+            <div class="section-head">
+              <h2 class="section-h">Trending tools this week</h2>
+              <span class="section-meta">AI tools worth sharing on your feed</span>
+            </div>
+            <div class="tools-grid" id="tools-grid"></div>
+          </section>
+
+          <!-- CHARTS -->
+          <div class="charts-row">
+            <div class="card chart-card">
+              <h3 class="chart-h">Competitor post activity</h3>
+              <canvas id="chart-activity" height="220"></canvas>
+            </div>
+            <div class="card chart-card">
+              <h3 class="chart-h">Hook type mix</h3>
+              <canvas id="chart-hooks" height="220"></canvas>
+            </div>
+          </div>
+
+          <!-- HOOKS TABLE -->
+          <section>
+            <div class="section-head">
+              <h2 class="section-h">Recent hooks</h2>
+              <span class="section-meta" id="hooks-meta"></span>
+            </div>
+            <div class="table-wrap">
+              <table class="hooks-table">
+                <thead>
+                  <tr><th>Post</th><th>Hook</th><th>Competitor</th><th>Type</th></tr>
+                </thead>
+                <tbody id="hooks-tbody">
+                  <tr><td colspan="4" class="empty-row">No hooks yet — run analysis to populate.</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </section>
+
+        </div><!-- /overview-view -->
+
+        <!-- ── CAROUSEL GENERATOR VIEW ── -->
+        <div id="carousel-view" style="display:none; flex-direction:column; gap:20px">
+
+          <div class="card">
+            <div class="card-top"><h2 class="card-h">Generate a carousel</h2></div>
+            <p style="font-size:13px; color:var(--muted); margin-bottom:14px; line-height:1.5">
+              Paste an Instagram post link, or describe a content idea. Claude writes the carousel in {{ brand.short_name }}'s
+              brand voice, generates AI images with Higgsfield, and renders finished slides in your carousel style.
+            </p>
+            <textarea
+              id="carousel-input"
+              class="carousel-input"
+              placeholder="https://www.instagram.com/p/... — or — A carousel about why generic AI prompts fail for ecommerce brands"
+            ></textarea>
+            <button class="run-btn" id="carousel-gen-btn" onclick="startCarouselGen()" style="margin-top:14px">
+              <svg width="10" height="10" viewBox="0 0 10 10"><polygon points="2,1 9,5 2,9" fill="currentColor"/></svg>
+              Generate Carousel
+            </button>
+
+            <div class="progress-wrap" id="carousel-progress-wrap" style="display:none; margin:16px 0 0">
+              <div class="progress-track">
+                <div class="progress-fill" id="carousel-progress-fill"></div>
+              </div>
+              <span class="progress-msg" id="carousel-progress-msg">Starting...</span>
+            </div>
+
+            <pre id="carousel-log" style="display:none; margin:12px 0 0; padding:12px 14px; background:#0f1115; color:#cfd3da; border-radius:8px; font-family:ui-monospace,SFMono-Regular,Menlo,monospace; font-size:11.5px; line-height:1.5; max-height:280px; overflow:auto; white-space:pre-wrap; word-break:break-word; border:1px solid #1f242c;"></pre>
+          </div>
+
+          <section id="carousel-plan-review" style="display:none">
+            <div class="section-head">
+              <h2 class="section-h">Review the plan</h2>
+              <span class="section-meta" id="carousel-plan-meta"></span>
+            </div>
+            <div class="card" style="padding:18px 20px">
+              <div id="carousel-brand-concept" style="font-family:'Libre Baskerville',serif; font-style:italic; color:#d24034; font-size:15px; margin-bottom:18px"></div>
+              <div id="carousel-plan-slides"></div>
+              <div style="display:flex; gap:10px; margin-top:18px; padding-top:16px; border-top:1px solid #e6e6e0">
+                <button class="run-btn" id="carousel-approve-btn" onclick="approveCarouselPlan()">
+                  Approve &amp; generate images
+                </button>
+                <button class="run-btn" id="carousel-reject-btn" onclick="cancelCarouselPlan()" style="background:#f3f3ef; color:#444">
+                  Cancel
+                </button>
+              </div>
+            </div>
+          </section>
+
+          <section id="carousel-results" style="display:none">
+            <div class="section-head">
+              <h2 class="section-h">Your carousel</h2>
+              <span class="section-meta" id="carousel-results-meta"></span>
+            </div>
+            <div class="carousel-slides-grid" id="carousel-slides-grid"></div>
+          </section>
+
+        </div><!-- /carousel-view -->
+
+      </main>
+    </div><!-- /main-col -->
+  </div><!-- /app-frame -->
+
+  <script src="{{ url_for('static', filename='app.js') }}"></script>
+  <script>checkConfig(); loadDashboard();</script>
+</body>
+</html>
