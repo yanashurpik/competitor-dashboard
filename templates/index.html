@@ -8,6 +8,8 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:ital,wght@0,400;0,500;0,600;0,700;0,800;1,400;1,500&display=swap" rel="stylesheet">
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
   <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
 </head>
 <body>
@@ -36,10 +38,18 @@
           <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
           Carousel Generator
         </button>
-        <a class="main-nav-item" id="nav-planner-link" href="{{ url_for('planner') }}" style="text-decoration:none">
+        <button class="main-nav-item" id="nav-planner-btn" onclick="showPlannerView()">
           <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="17" rx="3"/><path d="M3 9h18M8 2v4M16 2v4"/></svg>
           Planner
-        </a>
+        </button>
+        <button class="main-nav-item" id="nav-hookbank-btn" onclick="showHookBankView()">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg>
+          Hook Bank
+        </button>
+        <button class="main-nav-item" id="nav-scheduler-btn" onclick="showSchedulerView()">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+          Scheduler
+        </button>
       </nav>
 
       <div class="sidebar-head">
@@ -253,6 +263,22 @@
               Paste an Instagram post link, or describe a content idea. Claude writes the carousel in {{ brand.short_name }}'s
               brand voice, generates AI images with Higgsfield, and renders finished slides in your carousel style.
             </p>
+            <div role="radiogroup" aria-label="Carousel style" style="display:flex; gap:8px; margin-bottom:12px">
+              <button type="button" class="cat-pill cat-pill--active" data-category="product" onclick="selectCarouselCategory('product')">
+                <span style="font-weight:700">Product</span>
+                <span style="opacity:.7; font-size:11.5px; margin-left:6px">/product · Gen Z Beauty</span>
+              </button>
+              <button type="button" class="cat-pill" data-category="fashion" onclick="selectCarouselCategory('fashion')">
+                <span style="font-weight:700">Fashion</span>
+                <span style="opacity:.7; font-size:11.5px; margin-left:6px">/clothes · Gen Z Streetwear</span>
+              </button>
+            </div>
+            <style>
+              .cat-pill { flex:1; padding:10px 14px; border:1.5px solid #e0ddd2; background:#fff; border-radius:10px; font-family:inherit; font-size:13px; color:#5d5345; cursor:pointer; text-align:left; transition:border-color .12s, background .12s, color .12s; }
+              .cat-pill:hover { border-color:#c8c2b3; }
+              .cat-pill--active { border-color:#222; background:#222; color:#fff; }
+              .cat-pill--active span[style*="opacity"] { color:#fff; opacity:.8 !important; }
+            </style>
             <textarea
               id="carousel-input"
               class="carousel-input"
@@ -302,11 +328,439 @@
 
         </div><!-- /carousel-view -->
 
+        <!-- ── HOOK BANK VIEW ── -->
+        <div id="hookbank-view" style="display:none; flex-direction:column; gap:20px">
+
+          <!-- Save form -->
+          <div class="card">
+            <button class="hb-form-toggle" id="hb-form-toggle" onclick="toggleHbForm()" aria-expanded="true">
+              <h2 class="card-h">Save a hook</h2>
+              <svg class="hb-chevron" id="hb-chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
+            </button>
+
+            <div id="hb-form-body">
+              <p style="font-size:13px; color:var(--muted); margin-bottom:16px; line-height:1.5">
+                Paste the opening lines of any reel. Claude identifies the template pattern ("Stop doing X", "NUMBER things I wish I knew about X", etc.) so you can filter and steal the formula.
+              </p>
+              <div class="hb-form-grid">
+                <div class="hb-field">
+                  <label class="hb-label">Instagram URL</label>
+                  <input type="url" id="hb-url" class="hb-input" placeholder="https://instagram.com/reel/...">
+                </div>
+                <div class="hb-field">
+                  <label class="hb-label">Creator</label>
+                  <input type="text" id="hb-creator" class="hb-input" placeholder="@username">
+                </div>
+                <div class="hb-field">
+                  <label class="hb-label">View count</label>
+                  <input type="number" id="hb-views" class="hb-input" placeholder="1200000" min="0">
+                </div>
+                <div class="hb-field">
+                  <label class="hb-label">Niche</label>
+                  <input type="text" id="hb-niche" class="hb-input" placeholder="e.g. AI video, beauty, fitness">
+                </div>
+              </div>
+              <div class="hb-field" style="margin-top:12px">
+                <label class="hb-label">Hook text <span style="color:var(--muted); font-weight:400">(the opening lines, exactly as said)</span></label>
+                <textarea id="hb-hook-text" class="carousel-input" style="height:80px; margin-top:6px" placeholder="e.g. Stop relying on trending audio. Here's what actually gets views in 2025..."></textarea>
+              </div>
+              <div style="display:flex; align-items:center; gap:10px; margin-top:14px; flex-wrap:wrap">
+                <button class="run-btn run-btn--ghost" id="hb-preview-btn" onclick="previewHookTemplate()">
+                  <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.5 4.5H18l-3.75 2.7 1.5 4.5L12 12l-3.75 2.7 1.5-4.5L6 7.5h4.5z"/></svg>
+                  Generate template
+                </button>
+                <button class="run-btn" id="hb-save-btn" onclick="saveHookBankEntry()">
+                  <svg width="10" height="10" viewBox="0 0 10 10"><path d="M5 2v6M2 5h6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" fill="none"/></svg>
+                  Save to bank
+                </button>
+                <span id="hb-save-msg" style="font-size:13px; color:var(--muted)"></span>
+              </div>
+
+              <!-- Template preview (shown after Generate template) -->
+              <div id="hb-template-preview" style="display:none; align-items:center; gap:10px; margin-top:12px; padding:12px 14px; background:#faf6ef; border-radius:var(--r); border:1.5px solid var(--border)">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--accent-deep)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+                <span style="font-family:ui-monospace,'SF Mono',Menlo,monospace; font-size:12.5px; font-weight:700; color:var(--accent-deep)" id="hb-tpl-text"></span>
+                <span style="font-size:11.5px; color:var(--muted); margin-left:4px" id="hb-tpl-type"></span>
+              </div>
+            </div><!-- /hb-form-body -->
+          </div>
+
+          <!-- Filters + count -->
+          <div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap">
+            <select id="hb-filter-niche" class="hb-select" onchange="loadHookBank()">
+              <option value="">All niches</option>
+            </select>
+            <select id="hb-filter-type" class="hb-select" onchange="loadHookBank()">
+              <option value="">All types</option>
+            </select>
+            <select id="hb-filter-sort" class="hb-select" onchange="loadHookBank()">
+              <option value="views">Most views</option>
+              <option value="recent">Most recent</option>
+            </select>
+            <span id="hb-count" style="margin-left:auto; font-size:12.5px; color:var(--muted)"></span>
+          </div>
+
+          <!-- Hook cards grid -->
+          <div id="hb-grid" class="hb-grid">
+            <div class="hb-empty">Save your first hook above — Claude will extract the template pattern automatically.</div>
+          </div>
+
+        </div><!-- /hookbank-view -->
+
+        <!-- ── SCHEDULER VIEW ── -->
+        <div id="scheduler-view" style="display:none; flex-direction:column; gap:20px">
+
+          <!-- Compose card -->
+          <div class="card">
+            <div class="card-top">
+              <h2 class="card-h">Compose post</h2>
+              <span class="card-meta" id="sch-account-status"></span>
+            </div>
+
+            <div class="sch-grid">
+
+              <!-- Hook -->
+              <div class="sch-field sch-span-2">
+                <label class="hb-label">Hook</label>
+                <div style="display:flex; gap:8px; align-items:flex-start">
+                  <textarea id="sch-hook" class="carousel-input" style="height:62px; flex:1" placeholder="The opening line that stops the scroll..." oninput="schCheckReady()"></textarea>
+                  <button class="run-btn run-btn--ghost" style="padding:9px 14px; white-space:nowrap; flex-shrink:0" onclick="openHookPicker()">
+                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg>
+                    Pick from bank
+                  </button>
+                </div>
+              </div>
+
+              <!-- Angle -->
+              <div class="sch-field sch-span-2">
+                <label class="hb-label">Angle <span style="font-weight:400; color:var(--muted)">— what's this post teaching or showing?</span></label>
+                <input type="text" id="sch-angle" class="hb-input" placeholder="e.g. Why AI-generated video fails for ecommerce without brand context" oninput="schCheckReady()">
+              </div>
+
+              <!-- CTA -->
+              <div class="sch-field">
+                <label class="hb-label">Call to action</label>
+                <select id="sch-cta" class="hb-select">
+                  <option value="follow">Follow for more</option>
+                  <option value="save">Save this for later</option>
+                  <option value="comment">Drop a comment</option>
+                  <option value="link">Link in bio</option>
+                  <option value="dm">DM me for details</option>
+                  <option value="tag">Tag a founder</option>
+                  <option value="share">Share with your team</option>
+                </select>
+              </div>
+
+              <!-- Creative upload -->
+              <div class="sch-field sch-span-2" id="sch-upload-section">
+                <label class="hb-label">Creative <span style="font-weight:400; color:var(--muted)">— image or video (JPG, PNG, WebP, GIF, MP4, MOV)</span></label>
+                <input type="file" id="sch-file-input" accept="image/jpeg,image/png,image/webp,image/gif,video/mp4,video/quicktime,video/webm" style="display:none" onchange="schFileSelected(this)">
+                <div id="sch-dropzone" class="sch-dropzone"
+                     onclick="if(!_schUploading)document.getElementById('sch-file-input').click()"
+                     ondragover="schDragOver(event)"
+                     ondragleave="schDragLeave(event)"
+                     ondrop="schDrop(event)">
+                  <!-- empty state -->
+                  <div id="sch-dz-empty" class="sch-dz-empty">
+                    <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" style="color:var(--muted)"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
+                    <span style="font-size:13px; color:var(--ink-2); font-weight:600">Drop creative here, or click to browse</span>
+                    <span style="font-size:11.5px; color:var(--muted)">JPG, PNG, WebP, GIF · MP4, MOV, WebM</span>
+                  </div>
+                  <!-- uploading state -->
+                  <div id="sch-dz-uploading" style="display:none" class="sch-dz-state">
+                    <div class="sch-upload-spinner"></div>
+                    <span id="sch-dz-upload-name" style="font-size:13px; color:var(--ink-2); font-weight:600"></span>
+                    <span style="font-size:12px; color:var(--muted)">Uploading to Zernio…</span>
+                  </div>
+                  <!-- preview state -->
+                  <div id="sch-dz-preview" style="display:none" class="sch-dz-state">
+                    <div class="sch-preview-wrap">
+                      <img id="sch-preview-img" src="" alt="" style="display:none">
+                      <div id="sch-preview-video" class="sch-preview-video" style="display:none">
+                        <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><polygon points="23 7 16 12 23 17 23 7"/><rect x="1" y="5" width="15" height="14" rx="2"/></svg>
+                      </div>
+                    </div>
+                    <div style="flex:1; min-width:0">
+                      <div id="sch-preview-name" style="font-size:13px; font-weight:600; color:var(--ink); white-space:nowrap; overflow:hidden; text-overflow:ellipsis"></div>
+                      <div id="sch-preview-size" style="font-size:11.5px; color:var(--muted); margin-top:2px"></div>
+                      <div style="display:flex; align-items:center; gap:6px; margin-top:6px">
+                        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#3f7a59" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+                        <span style="font-size:12px; color:#3f7a59; font-weight:600">Uploaded to Zernio</span>
+                      </div>
+                    </div>
+                    <button class="sch-remove-btn" onclick="schRemoveMedia(event)" title="Remove">
+                      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+                    </button>
+                  </div>
+                  <!-- error state -->
+                  <div id="sch-dz-error" style="display:none" class="sch-dz-state">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#e53935" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+                    <span id="sch-dz-error-msg" style="font-size:13px; color:#e53935"></span>
+                    <button class="run-btn run-btn--ghost" style="padding:6px 12px; font-size:12px" onclick="schRemoveMedia(event)">Try again</button>
+                  </div>
+                  <!-- large-upload progress state -->
+                  <div id="sch-dz-large" style="display:none" class="sch-dz-state" onclick="event.stopPropagation()">
+                    <div class="sch-upload-spinner"></div>
+                    <div style="text-align:center">
+                      <div id="sch-dz-large-name" style="font-size:13px; font-weight:600; color:var(--ink-2)"></div>
+                      <div id="sch-dz-large-pct" style="font-size:12px; color:var(--muted); margin-top:2px">Uploading…</div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Generate button -->
+              <div class="sch-field" style="justify-content:flex-end">
+                <button class="run-btn run-btn--ghost" id="sch-gen-btn" onclick="generateCaption()" disabled>
+                  <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.5 4.5H18l-3.75 2.7 1.5 4.5L12 12l-3.75 2.7 1.5-4.5L6 7.5h4.5z"/></svg>
+                  Generate caption
+                </button>
+              </div>
+
+            </div>
+
+            <!-- Caption preview (hidden until generated) -->
+            <div id="sch-caption-wrap" style="display:none; margin-top:14px">
+              <label class="hb-label" style="margin-bottom:6px; display:block">Caption <span style="font-weight:400; color:var(--muted)">(edit freely before scheduling)</span></label>
+              <textarea id="sch-caption" class="carousel-input" style="height:180px" oninput="schUpdateCharCount()"></textarea>
+              <div style="display:flex; justify-content:flex-end; margin-top:4px">
+                <span id="sch-char-count" style="font-size:11px; color:var(--muted)"></span>
+              </div>
+            </div>
+
+            <!-- Account + schedule date -->
+            <div class="sch-grid" style="margin-top:14px">
+              <div class="sch-field">
+                <label class="hb-label">Instagram account</label>
+                <select id="sch-account" class="hb-select">
+                  <option value="">Loading accounts…</option>
+                </select>
+              </div>
+              <div class="sch-field">
+                <label class="hb-label">Schedule for <span style="font-weight:400;color:var(--muted)">(optional)</span></label>
+                <div style="display:flex;gap:6px">
+                  <input type="date" id="sch-date" class="hb-input" style="flex:1">
+                  <input type="time" id="sch-time" class="hb-input" style="width:90px" value="09:00">
+                </div>
+              </div>
+            </div>
+
+            <!-- Action row -->
+            <div style="display:flex; align-items:center; gap:10px; margin-top:16px; padding-top:16px; border-top:1px solid var(--hairline)">
+              <button class="run-btn" id="sch-post-btn" onclick="schedulePost(false)">
+                <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+                Schedule post
+              </button>
+              <button class="run-btn run-btn--ghost" id="sch-now-btn" onclick="schedulePost(true)">
+                <svg width="10" height="10" viewBox="0 0 10 10"><polygon points="2,1 9,5 2,9" fill="currentColor"/></svg>
+                Post now
+              </button>
+              <span id="sch-post-msg" style="font-size:13px; color:var(--muted); margin-left:4px"></span>
+            </div>
+          </div>
+
+          <!-- Upcoming queue -->
+          <section>
+            <div class="section-head">
+              <h2 class="section-h">Upcoming queue</h2>
+              <span class="section-meta" id="sch-queue-meta"></span>
+            </div>
+            <div id="sch-queue">
+              <div class="hb-empty">No posts scheduled yet — compose one above.</div>
+            </div>
+          </section>
+
+        </div><!-- /scheduler-view -->
+
+        <!-- ── PLANNER VIEW ── -->
+        <div id="planner-view" style="display:none; flex-direction:column; gap:20px;">
+          <div class="planner-bar">
+            <div class="cal-nav">
+              <button class="cal-arrow" onclick="calMove(-1)" aria-label="Previous month">‹</button>
+              <h2 class="cal-month" id="cal-month">—</h2>
+              <button class="cal-arrow" onclick="calMove(1)" aria-label="Next month">›</button>
+              <button class="cal-today" onclick="calToday()">Today</button>
+            </div>
+            <button class="run-btn" onclick="openIdeaModal()">
+              <svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 2v8M2 6h8"/></svg>
+              New idea
+            </button>
+          </div>
+          <div class="card cal-card">
+            <div class="cal-weekdays"><span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span><span>Sun</span></div>
+            <div class="cal-grid" id="cal-grid"></div>
+          </div>
+          <div class="planner-legend">
+            <div class="legend-title">Formats</div>
+            <div class="legend-item"><span class="legend-dot reel"></span> Reel</div>
+            <div class="legend-item"><span class="legend-dot carousel"></span> Carousel</div>
+            <div class="legend-item"><span class="legend-dot story-fmt"></span> Story</div>
+            <div class="legend-item"><span class="legend-dot static-post"></span> Static post</div>
+          </div>
+        </div><!-- /planner-view -->
+
+        <!-- ── HOOK PICKER MODAL ── -->
+        <div id="hook-picker-modal" class="modal-overlay" style="display:none" onclick="closeHookPicker(event)">
+          <div class="modal-box" onclick="event.stopPropagation()">
+            <div class="modal-head">
+              <span class="modal-title">Pick a hook from your bank</span>
+              <button class="modal-close" onclick="closeHookPicker()">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+              </button>
+            </div>
+            <input type="text" id="hook-picker-search" class="hb-input" placeholder="Search hooks, templates, or types…" oninput="filterPickerHooks()" style="margin-bottom:12px; width:100%">
+            <div id="hook-picker-list" class="hook-picker-list"></div>
+          </div>
+        </div>
+
       </main>
     </div><!-- /main-col -->
   </div><!-- /app-frame -->
 
+  <!-- PLANNER IDEA MODAL -->
+  <div class="planner-modal-backdrop" id="idea-modal" style="display:none" onclick="if(event.target===this)closeIdeaModal()">
+    <div class="planner-modal">
+      <div class="planner-modal-head">
+        <h3 id="modal-title">New post idea</h3>
+        <button class="planner-modal-x" onclick="closeIdeaModal()" aria-label="Close">✕</button>
+      </div>
+      <div class="planner-modal-body">
+        <label class="planner-field">
+          <span class="planner-field-label">Idea</span>
+          <input type="text" id="idea-text" placeholder="e.g. 3 budget lenses that punch above their price" autocomplete="off">
+        </label>
+        <div class="planner-field-row">
+          <label class="planner-field"><span class="planner-field-label">Date</span><input type="date" id="idea-date"></label>
+          <label class="planner-field"><span class="planner-field-label">Format</span>
+            <select id="idea-type">
+              <option value="Reel">Reel</option>
+              <option value="Carousel">Carousel</option>
+              <option value="Story">Story</option>
+              <option value="Static">Static post</option>
+            </select>
+          </label>
+        </div>
+        <label class="planner-field">
+          <span class="planner-field-label">Notes <em style="font-style:normal;font-weight:500">(optional)</em></span>
+          <textarea id="idea-notes" rows="3" placeholder="Hook, references, slides…"></textarea>
+        </label>
+      </div>
+      <div class="planner-modal-actions">
+        <button class="planner-btn-delete" id="idea-delete" onclick="deleteIdea()">Delete</button>
+        <div style="display:flex;gap:10px">
+          <button class="planner-btn-ghost" onclick="closeIdeaModal()">Cancel</button>
+          <button class="planner-btn-save" onclick="saveIdea()">Save idea</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- CAROUSEL EDITOR (FrameGen HTML template-based) -->
+  <div id="carousel-editor" style="display:none">
+    <div class="ce-topbar">
+      <div class="ce-title">Carousel editor <span style="color:#888;font-weight:500">· FrameGen template</span></div>
+      <div class="ce-toolbar">
+        <label class="ce-tool" style="cursor:pointer" title="Change slide layout">
+          Layout
+          <select id="ce-layout-select" onchange="ceSwitchLayout(this.value)" style="margin-left:6px;background:#1a1a1a;color:#eee;border:1px solid #3a3a3a;border-radius:4px;padding:2px 4px"></select>
+        </label>
+        <button class="ce-tool" onclick="ceAddText('hl')" title="Add bold sans headline">+ Headline</button>
+        <button class="ce-tool" onclick="ceAddText('serif')" title="Add italic serif accent">+ Accent</button>
+        <button class="ce-tool" onclick="ceAddText('cap')" title="Add caption text">+ Caption</button>
+        <span class="ce-sep"></span>
+        <button class="ce-tool ce-tool--primary" id="ce-save-btn" onclick="ceSaveEdits()" title="Save edits — applies to previews everywhere">Save</button>
+        <button class="ce-tool" onclick="ceExportSlide()" title="Export this slide as PNG">Export slide</button>
+        <button class="ce-tool" onclick="ceExportAll()" title="Export all slides as ZIP">Export all</button>
+        <span class="ce-sep"></span>
+        <button class="ce-tool ce-tool--ghost" onclick="closeCarouselEditor()">Close</button>
+      </div>
+    </div>
+    <div class="ce-body">
+      <aside class="ce-slidebar" id="ce-slidebar"></aside>
+      <main class="ce-canvas-wrap">
+        <div id="ce-stage-host" class="ce-stage-host"></div>
+        <div class="ce-hint">Click text to edit · Drag text to move · Click image box to replace · Double-click to type</div>
+        <aside class="ce-inspector" id="ce-inspector" style="display:none">
+          <div class="ce-insp-label">Selected text</div>
+          <div class="ce-insp-row">
+            <label>Size</label>
+            <input type="number" id="ce-font-size" min="8" max="400" step="2" oninput="ceApplyStyle('fontSize', this.value + 'px')">
+          </div>
+          <div class="ce-insp-row">
+            <label>Color</label>
+            <input type="color" id="ce-font-color" oninput="ceApplyStyle('color', this.value)">
+          </div>
+          <div class="ce-insp-row">
+            <label>Weight</label>
+            <select id="ce-font-weight" onchange="ceApplyStyle('fontWeight', this.value)">
+              <option value="400">400</option>
+              <option value="500">500</option>
+              <option value="700">700</option>
+              <option value="900">900</option>
+            </select>
+          </div>
+          <div class="ce-insp-row">
+            <label>Family</label>
+            <select id="ce-font-family" onchange="ceApplyStyle('fontFamily', this.value)">
+              <option value="Airelion, 'Arial Black', Arial, sans-serif">Airelion (bold italic)</option>
+              <option value="Libre Baskerville, Georgia, serif">Baskerville italic</option>
+              <option value="'Arial Black', Arial, sans-serif">Arial Black</option>
+              <option value="Plus Jakarta Sans, sans-serif">Jakarta Sans</option>
+              <option value="Georgia, serif">Georgia serif</option>
+            </select>
+          </div>
+          <div class="ce-insp-row">
+            <label>Tracking</label>
+            <input type="number" id="ce-letter-spacing" step="0.5" min="-30" max="30" oninput="ceApplyStyle('letterSpacing', this.value + 'px')" title="Letter spacing (px, negative = tighter)">
+          </div>
+          <div class="ce-insp-row">
+            <label>Leading</label>
+            <input type="number" id="ce-line-height" step="0.05" min="0.5" max="3" oninput="ceApplyStyle('lineHeight', this.value)" title="Line height (unitless multiplier)">
+          </div>
+          <div class="ce-insp-row">
+            <label>Align</label>
+            <div style="display:flex;gap:4px;flex:1">
+              <button class="ce-chip" onclick="ceApplyStyle('textAlign','left')">L</button>
+              <button class="ce-chip" onclick="ceApplyStyle('textAlign','center')">C</button>
+              <button class="ce-chip" onclick="ceApplyStyle('textAlign','right')">R</button>
+            </div>
+          </div>
+          <div class="ce-insp-row">
+            <label>Style</label>
+            <div style="display:flex;gap:4px;flex:1">
+              <button class="ce-chip" id="ce-style-italic" onclick="ceToggleItalic()">Italic</button>
+              <button class="ce-chip" id="ce-style-reset" onclick="ceResetPosition()" title="Reset drag offset">Reset pos</button>
+            </div>
+          </div>
+          <div style="border-top:1px solid #2a2a2a;padding-top:10px;margin-top:2px">
+            <button class="ce-tool" style="width:100%;background:#8a1c14;border-color:#8a1c14;color:#fff" onclick="ceDeleteSelected()">Delete selected</button>
+          </div>
+        </aside>
+      </main>
+    </div>
+  </div>
+
+  <!-- POST PREVIEW MODAL -->
+  <div class="planner-modal-backdrop" id="post-preview-modal" style="display:none" onclick="if(event.target===this)closePostPreview()">
+    <div class="planner-modal" style="max-width:480px">
+      <div class="planner-modal-head">
+        <h3>Post preview</h3>
+        <button class="planner-modal-x" onclick="closePostPreview()" aria-label="Close">✕</button>
+      </div>
+      <div class="planner-modal-body" style="gap:12px">
+        <div style="display:flex; align-items:center; gap:10px">
+          <span id="pp-status" class="pp-status"></span>
+          <span id="pp-date" style="font-size:12.5px; color:var(--muted)"></span>
+          <span id="pp-acct" style="font-size:12.5px; color:var(--muted)"></span>
+        </div>
+        <div id="pp-media-wrap" class="pp-media-wrap"></div>
+        <div id="pp-hook" style="font-size:13.5px; font-weight:700; color:var(--ink); line-height:1.4"></div>
+        <div id="pp-caption" style="font-size:12.5px; color:var(--ink-2); line-height:1.6; white-space:pre-wrap; max-height:180px; overflow-y:auto"></div>
+      </div>
+    </div>
+  </div>
+
   <script src="{{ url_for('static', filename='app.js') }}"></script>
-  <script>checkConfig(); loadDashboard();</script>
+  <script>checkConfig(); loadDashboard(); restoreLastCarousel();</script>
 </body>
 </html>

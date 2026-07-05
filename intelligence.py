@@ -238,7 +238,7 @@ CAROUSEL_LIMITS = {
 }
 MAX_SLIDES_PER_CAROUSEL = 5
 
-OPPORTUNITY_GAP_LIMIT = 150
+OPPORTUNITY_GAP_LIMIT = 300
 MAX_OPPORTUNITY_GAPS = 3
 
 
@@ -251,7 +251,7 @@ def _truncate(s, limit: int) -> str:
     space = cut.rfind(" ")
     if space >= int(limit * 0.8):
         cut = cut[:space].rstrip(" ,.;:—-")
-    return cut
+    return cut + "…"
 
 
 def _enforce_carousel_limits(brief: dict) -> dict:

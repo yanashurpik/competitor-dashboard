@@ -1,6 +1,6 @@
 ---
 name: framegen-setup
-description: Full technical setup of the dashboard — API keys (Anthropic, Apify, optionally Notion), Postgres database (Supabase free tier preferred, local Homebrew fallback), Python dependencies, schema init, first competitor scrape, dashboard server running. Trigger when the user needs to install the dashboard, rotate keys, set up the database, or get the app running for the first time. Owns the .env file, the Postgres connection, and the first end-to-end run.
+description: Full technical setup of the dashboard — API keys (Anthropic, Apify, Zernio, optionally Notion), Postgres database (Supabase free tier preferred, local Homebrew fallback), Python dependencies, schema init, first competitor scrape, dashboard server running. Trigger when the user needs to install the dashboard, rotate keys, set up the database, or get the app running for the first time. Owns the .env file, the Postgres connection, and the first end-to-end run.
 ---
 
 # Technical setup orchestrator
@@ -38,8 +38,9 @@ Ask the user for each, one at a time. Open the signup page in their browser usin
 
 | Key | Where to get | Why we need it |
 |-----|-------------|----------------|
-| `ANTHROPIC_API_KEY` | https://console.anthropic.com/settings/keys | Claude writes the briefs and carousels |
+| `ANTHROPIC_API_KEY` | https://console.anthropic.com/settings/keys | Claude writes the briefs, carousels, and captions |
 | `APIFY_TOKEN` | https://console.apify.com/account/integrations | Scrapes Instagram posts from competitors |
+| `ZERNIO` | https://zernio.com — create account → API Keys | Posts and schedules content to their connected Instagram account via the Scheduler tab |
 | `NOTION_TOKEN` (optional) | https://www.notion.so/my-integrations | Only if they want their competitor list in Notion. Otherwise skip — we'll seed competitors directly into Postgres in step 5. |
 | `NOTION_COMPETITORS_DB_ID` (optional) | URL of their Notion database (32-char ID) | Only if NOTION_TOKEN is set. |
 
@@ -72,6 +73,7 @@ Compose .env file:
 ```
 ANTHROPIC_API_KEY=<from step 2>
 APIFY_TOKEN=<from step 2>
+ZERNIO=<from step 2>
 NOTION_TOKEN=<from step 2, optional>
 NOTION_COMPETITORS_DB_ID=<from step 2, optional>
 DATABASE_URL=<from step 3>
@@ -90,7 +92,17 @@ python3 -c "from dotenv import load_dotenv; load_dotenv(); import db; db.init_db
 
 Expected output: `[DB] Schema ready.` — that means the connection works AND the schema is created. If you see any other output, surface the error to the user with the literal text and propose a fix (most common: wrong DATABASE_URL).
 
-### Step 5 — Seed competitor list
+### Step 5 — Connect Instagram account in Zernio
+
+The Scheduler tab posts directly to the user's Instagram account via Zernio. They need to connect their account in the Zernio dashboard before the Scheduler will work.
+
+1. Open https://zernio.com in their browser
+2. Tell them: "Go to Accounts → Connect Account → select Instagram. You'll log in with your Instagram credentials. Zernio connects as a publishing tool — it doesn't read your DMs or followers."
+3. Once connected, the account name will appear in the Scheduler tab's account dropdown automatically.
+
+If the user doesn't want to set up posting right now, they can skip this step and come back later — the other four tabs (Intelligence, Carousel Generator, Planner, Hook Bank) work without Zernio.
+
+### Step 6 — Seed competitor list
 
 Two paths:
 
@@ -118,7 +130,7 @@ print(f"Seeded {len(handles)} competitors")
 
 Confirm by reading back the `competitors` table.
 
-### Step 6 — Start the dev server (background) and run first analysis
+### Step 7 — Start the dev server and run first analysis
 
 ```bash
 source .venv/bin/activate
@@ -139,18 +151,22 @@ Tell the user: "Click **Analyze Competitors** in the topbar. This will scrape th
 
 Stay in the conversation. When they say it's done (or they hit issues), walk them through what they're seeing.
 
-### Step 7 — Confirm and hand off
+### Step 8 — Confirm and hand off
 
 When the first run completes, verify:
 - `/api/dashboard` returns a `weekly_brief` with their brand's voice in the TLDR (not FrameGen's voice — if it's still FrameGen-flavored, the BRAND.md was not updated and you should go back to framegen-brand).
-- The Planner page (`/planner`) loads.
-- The Carousel Generator can be opened.
+- The **Planner** tab loads and shows an empty calendar.
+- The **Carousel Generator** tab opens and the input field is visible.
+- The **Hook Bank** tab loads (it will be empty until they save their first hook).
+- The **Scheduler** tab loads. If Zernio was connected in step 5, their Instagram account name appears in the account dropdown.
 
-End the session by listing the buyer's next steps in 4 bullets:
-- Friday: click Generate Brief for the week
-- Anytime: paste an Instagram link into Carousel Generator to remix it
-- Anytime: add post ideas in the Planner
-- To change voice or style: re-run the `framegen-brand` skill
+End the session by listing the buyer's next steps:
+- **Each week**: click Generate Brief on Friday for the weekly competitive read
+- **When you find a viral hook**: save it to Hook Bank from the hook list, or use the /hooks skill to save hooks from reels
+- **When you want a carousel**: paste any Instagram link or idea into Carousel Generator
+- **To plan your week**: add post ideas in the Planner by date
+- **To publish**: write or generate a caption in the Scheduler tab, pick your account, and schedule or post now
+- **To change voice or style**: re-run the `framegen-brand` skill
 
 ## Failure modes you must handle gracefully
 
@@ -159,6 +175,8 @@ End the session by listing the buyer's next steps in 4 bullets:
 - **Apify timeout / quota** → free tier has limits. Surface the actual Apify error and link to their dashboard.
 - **`pip install psycopg2-binary` fails on Apple Silicon** → switch to `psycopg2` (source build) and ensure `brew install libpq` was done.
 - **Port 5555 in use** → set `PORT=5556` in .env and re-launch.
+- **Scheduler shows no accounts** → Zernio account not connected yet, or ZERNIO key is wrong. Check the key in .env first, then re-verify the Zernio account connection.
+- **Zernio upload error "4 MB limit"** → video is too large. Tell the user to compress with HandBrake or iMovie → Share → File at lower quality before uploading.
 
 ## Tone
 
