@@ -1,6 +1,6 @@
 ---
 name: framegen-setup
-description: Full technical setup of the dashboard — API keys (Anthropic, Apify, Zernio, optionally Notion), Postgres database (Supabase free tier preferred, local Homebrew fallback), Python dependencies, schema init, first competitor scrape, dashboard server running. Trigger when the user needs to install the dashboard, rotate keys, set up the database, or get the app running for the first time. Owns the .env file, the Postgres connection, and the first end-to-end run.
+description: Full technical setup of the dashboard — API keys (Anthropic, Apify, Zernio, optionally Notion), Postgres database (Supabase free tier preferred, local Homebrew fallback), Python dependencies, schema init, the buyer's carousel template description (CAROUSEL_TEMPLATE.md + the four synced template files), first competitor scrape, dashboard server running. Trigger when the user needs to install the dashboard, rotate keys, set up the database, change their carousel slide templates, or get the app running for the first time. Owns the .env file, the Postgres connection, the carousel template catalog, and the first end-to-end run.
 ---
 
 # Technical setup orchestrator
@@ -130,7 +130,38 @@ print(f"Seeded {len(handles)} competitors")
 
 Confirm by reading back the `competitors` table.
 
-### Step 7 — Start the dev server and run first analysis
+### Step 7 — Carousel template description
+
+The Carousel Generator renders finished slides from a section-template catalog. It ships with FrameGen's 9-section product template (Cover, Refine, Full Image, Store Images, Turn Any Image, Consistent Shoots, Ad Campaigns, Scale, CTA). That catalog is FrameGen's story — the buyer needs their own, or their carousels will pitch someone else's product.
+
+**Ask the user to provide a template description for carousel creation.** Collect it with AskUserQuestion / conversation, one part at a time:
+
+1. **Overall**: aspect stays 4:5 (1080×1350) unless they insist otherwise. Their CTA line for the last slide (e.g. `Comment PRICING`) and their Instagram handle for the corner mark.
+2. **Body sections** (3–7 of them). For each section:
+   - a short name (this appears in the Templates dropdown)
+   - how many image slots (1–5) and the layout (full-bleed / side-by-side / 1 large + N small / 2×2 grid)
+   - what the section is FOR — the one point it makes in their sales story (e.g. "before/after proof", "product range", "how it's made")
+   - text placement (caption bar below / overlay on lower third)
+3. **Cover and CTA** are always locked in as first and last — describe their look only (full-bleed image + headline is the default).
+
+If the user has no strong opinion, offer the default: keep FrameGen's section layouts but rename the sections to fit their business and re-skin with their BRAND_STYLE.md colors, fonts, and CTA. That is a fine day-one answer — layouts are proven, the story becomes theirs.
+
+**Write the description to `CAROUSEL_TEMPLATE.md`** at the project root (sections in order, with name / slots / layout / purpose / text placement per section). This file is the source of truth for later edits.
+
+**Then adapt the code — these four places must stay in sync** (same section names, same order, same image-slot counts):
+
+| Place | What to change |
+|-------|----------------|
+| `static/framegen_template.json` | the `sections` array (one escaped-HTML `<section>` per template section, `data-label` = "NN Name") and `styles` (their fonts/colors). Single-line minified JSON — edit via Python string ops, then `json.load` to validate. |
+| `carousel_generation/planning.py` | the `BODY_SECTION_NAMES` dict (index → "Name (N images)") |
+| `prompts/carousel_plan_system.md` | the `SECTION N` catalog block — name, slot count, layout, and what the section communicates |
+| `templates/index.html` | the Templates dropdown `.sec-dd-item` rows (name + "N img") and the locked Cover/CTA rows |
+
+Also check `static/app.js` around the "Template section slot counts — must match" comment and update the slot-count map there.
+
+Verify: `python3 -c "import json; json.load(open('static/framegen_template.json'))"`, `node --check static/app.js`, then generate one test carousel in Step 8 and confirm the plan uses their section names.
+
+### Step 8 — Start the dev server and run first analysis
 
 ```bash
 source .venv/bin/activate
@@ -151,12 +182,12 @@ Tell the user: "Click **Analyze Competitors** in the topbar. This will scrape th
 
 Stay in the conversation. When they say it's done (or they hit issues), walk them through what they're seeing.
 
-### Step 8 — Confirm and hand off
+### Step 9 — Confirm and hand off
 
 When the first run completes, verify:
 - `/api/dashboard` returns a `weekly_brief` with their brand's voice in the TLDR (not FrameGen's voice — if it's still FrameGen-flavored, the BRAND.md was not updated and you should go back to framegen-brand).
 - The **Planner** tab loads and shows an empty calendar.
-- The **Carousel Generator** tab opens and the input field is visible.
+- The **Carousel Generator** tab opens, the input field is visible, and the Templates dropdown lists THEIR section names from Step 7 (not Refine/Store Images/Scale — if those still show, the four template places were not kept in sync).
 - The **Hook Bank** tab loads (it will be empty until they save their first hook).
 - The **Scheduler** tab loads. If Zernio was connected in step 5, their Instagram account name appears in the account dropdown.
 

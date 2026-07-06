@@ -16,7 +16,8 @@ By the end of this conversation the user should have:
 4. API keys configured (.env) — including Zernio for the Scheduler tab
 5. A Postgres database running (local or Supabase free tier)
 6. Their Instagram account connected in Zernio so the Scheduler can post
-7. At least one weekly brief generated against their competitor list
+7. Their own carousel template description (CAROUSEL_TEMPLATE.md) applied to the Carousel Generator, so slide sections tell THEIR sales story
+8. At least one weekly brief generated against their competitor list
 
 ## Flow (run in this order)
 
@@ -38,7 +39,7 @@ By the end of this conversation the user should have:
 
 ### 3. Call the framegen-setup skill
 - Invoke the `framegen-setup` skill (read `.claude/skills/framegen-setup/SKILL.md`) and follow its setup flow
-- This covers: API keys (Anthropic, Apify, **Zernio**), Postgres, dep install, schema init, Zernio Instagram account connection, competitor seed, first scrape
+- This covers: API keys (Anthropic, Apify, **Zernio**), Postgres, dep install, schema init, Zernio Instagram account connection, competitor seed, the **carousel template description** (the buyer describes their slide sections — names, image counts, layouts, what each section sells — and the skill adapts the template catalog to it), first scrape
 - This is the longest step. Surface progress as you go ("getting your Anthropic key now…", "creating Supabase project…").
 
 ### 4. Verify and tour the dashboard
@@ -78,6 +79,7 @@ Show them where their brand files live so they can iterate later:
 - `BRAND.md` — voice / positioning
 - `BRAND_STYLE.md` — colors / fonts / photography rules
 - `brand_config.json` — dashboard title, handle, taglines
+- `CAROUSEL_TEMPLATE.md` — their carousel slide sections (rerun framegen-setup Step 7 to change them)
 
 Tell them how to use each tab in their weekly workflow:
 - **Monday**: check Intelligence tab for the latest competitive brief
