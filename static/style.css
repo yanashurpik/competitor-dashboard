@@ -391,11 +391,11 @@ body {
 .hb-form-toggle:hover .card-h { color: var(--accent-deep); }
 .hb-chevron { color: var(--muted); flex-shrink: 0; transition: transform .2s ease; }
 .hb-chevron.collapsed { transform: rotate(-90deg); }
-#hb-form-body {
+#hb-form-body, #sch-form-body {
   overflow: hidden;
   transition: opacity .18s ease;
 }
-#hb-form-body.collapsed {
+#hb-form-body.collapsed, #sch-form-body.collapsed {
   display: none;
 }
 
@@ -507,7 +507,9 @@ body {
   overflow: hidden;
   box-shadow: var(--shadow);
 }
-.carousel-slide-card img {
+/* Only the fallback raw-image thumb — NOT imgs inside an embedded .fg-slide
+   (that would paint transparent tape/arrow overlays with an opaque card). */
+.carousel-slide-card .carousel-slide-preview > img {
   display: block;
   width: 100%;
   aspect-ratio: 1080 / 1350;
@@ -825,6 +827,7 @@ body {
 }
 .post-card-body {
   font-size: 12px; color: var(--ink-2); line-height: 1.45;
+  white-space: pre-line; overflow-wrap: break-word;
 }
 .post-card-foot {
   display: flex; gap: 8px; align-items: center; flex-wrap: wrap;
@@ -835,6 +838,26 @@ body {
   background: var(--mint); border-radius: 20px;
   padding: 3px 9px; font-weight: 600;
 }
+.post-card-clickable { cursor: pointer; transition: background .12s; }
+.post-card-clickable:hover { background: #faf6ef; }
+.post-card-more { font-size: 11px; color: var(--muted); font-weight: 600; }
+.post-card-clickable:hover .post-card-more { color: var(--accent); }
+
+/* ─── TABLE PAGER ────────────────────────────────── */
+.hooks-pager {
+  display: flex; align-items: center; justify-content: center;
+  gap: 14px; padding: 12px 0 2px;
+}
+.pager-btn {
+  border: 1.5px solid var(--border); background: #fff;
+  border-radius: 8px; padding: 5px 12px;
+  font-family: inherit; font-size: 12px; font-weight: 600;
+  color: var(--ink); cursor: pointer;
+  transition: border-color .12s;
+}
+.pager-btn:hover:not(:disabled) { border-color: #c8c2b3; }
+.pager-btn:disabled { opacity: .4; cursor: default; }
+.pager-info { font-size: 12px; color: var(--muted); min-width: 80px; text-align: center; }
 
 /* ─── SCROLLBARS ─────────────────────────────────── */
 .main::-webkit-scrollbar, .sidebar::-webkit-scrollbar { width: 9px; }
@@ -1036,8 +1059,16 @@ body {
   padding: 18px 20px;
   box-shadow: var(--shadow);
   transition: box-shadow .15s;
+  cursor: pointer;
 }
 .sch-card:hover { box-shadow: 0 4px 20px -8px rgba(80,50,20,.14); }
+
+/* Post detail modal */
+.sch-detail-row { display:flex; gap:10px; margin-bottom:10px; font-size:13px; }
+.sch-detail-label { width:92px; flex-shrink:0; color:var(--muted); font-weight:600; font-size:11.5px; text-transform:uppercase; letter-spacing:.05em; padding-top:1px; }
+.sch-detail-val { color:var(--ink); min-width:0; overflow-wrap:break-word; }
+.sch-detail-caption { white-space:pre-line; background:#faf6ef; border:1.5px solid var(--border); border-radius:var(--r); padding:12px 14px; font-size:13px; line-height:1.55; color:var(--ink); }
+.sch-detail-media { width:120px; border-radius:10px; display:block; }
 
 .sch-card-time {
   flex-shrink: 0;
@@ -1299,6 +1330,7 @@ body {
 .ce-toolbar { display:flex; align-items:center; gap:6px; }
 .ce-tool { background:#2a2a2a; color:#eee; border:1px solid #3a3a3a; border-radius:8px; padding:8px 14px; font:600 13px/1 var(--font-body); cursor:pointer; transition:background .12s; }
 .ce-tool:hover { background:#3a3a3a; }
+.ce-tool.active { background:#CC3325; border-color:#CC3325; color:#fff; }
 .ce-tool--primary { background:#CC3325; border-color:#CC3325; color:#fff; }
 .ce-tool--primary:hover { background:#b52a1e; }
 .ce-tool--ghost { background:transparent; }
@@ -1307,7 +1339,7 @@ body {
 .ce-slidebar { width:170px; background:#0f0f0f; border-right:1px solid #2a2a2a; overflow-y:auto; padding:14px 10px; display:flex; flex-direction:column; gap:10px; }
 .ce-thumb { position:relative; width:150px; aspect-ratio:4/5; border-radius:8px; overflow:hidden; cursor:pointer; border:2px solid transparent; background:#222; transition:border-color .12s; }
 .ce-thumb.active { border-color:#CC3325; }
-.ce-thumb img { width:100%; height:100%; object-fit:cover; display:block; }
+.ce-thumb > img { width:100%; height:100%; object-fit:cover; display:block; }
 .ce-thumb-num { position:absolute; top:6px; left:6px; background:rgba(0,0,0,.6); color:#fff; font:700 10px/1 var(--font-body); padding:3px 6px; border-radius:4px; }
 .ce-canvas-wrap { flex:1; display:flex; align-items:center; justify-content:center; padding:30px; position:relative; overflow:auto; }
 .ce-stage-host { background:#fff; box-shadow:0 20px 60px rgba(0,0,0,.5); }
@@ -1332,7 +1364,9 @@ body {
 .fg-slide .ph:hover { box-shadow: 0 0 0 3px #CC3325; }
 .fg-slide .ph.dk { background:#2C2A29; }
 .fg-slide .ph.pl { background:#F1EFEC; }
-.fg-slide .ph img { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; display:block; }
+/* Only the photo itself — tape/arrow decorations nested inside a .ph keep
+   their own inline width/top/left sizing. */
+.fg-slide .ph img:not(.tape):not(.arrow) { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; display:block; }
 .fg-slide .ph.empty::after { content:'IMAGE'; position:absolute; inset:0; display:flex; align-items:center; justify-content:center; font-size:12px; font-weight:700; letter-spacing:.22em; color:rgba(20,20,20,.35); }
 .fg-slide .ph.dk.empty::after { color:rgba(255,255,255,.4); }
 .fg-slide .card { background:#F6F4F1; border-radius:2px; display:flex; flex-direction:column; }

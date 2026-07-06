@@ -164,12 +164,47 @@ function renderTools(tools) {
 }
 
 // ─── HOOKS TABLE ─────────────────────────────────────
+const HOOKS_PER_PAGE = 10;
+let _allHooks = [];
+let _hooksPage = 0;
+
 function renderHooks(hooks) {
+  _allHooks = hooks || [];
+  _hooksPage = 0;
+  _renderHooksPage();
+}
+
+function hooksPageMove(delta) {
+  const maxPage = Math.max(0, Math.ceil(_allHooks.length / HOOKS_PER_PAGE) - 1);
+  _hooksPage = Math.min(maxPage, Math.max(0, _hooksPage + delta));
+  _renderHooksPage();
+}
+
+function _renderHooksPage() {
   const tbody = document.getElementById('hooks-tbody');
   const meta  = document.getElementById('hooks-meta');
-  if (!hooks.length) return;
+  const pager = document.getElementById('hooks-pager');
+  const hooks = _allHooks;
+  if (!hooks.length) { if (pager) pager.style.display = 'none'; return; }
 
   if (meta) meta.textContent = `${hooks.length} hook${hooks.length !== 1 ? 's' : ''} collected`;
+
+  const start = _hooksPage * HOOKS_PER_PAGE;
+  const pageHooks = hooks.slice(start, start + HOOKS_PER_PAGE);
+
+  if (pager) {
+    if (hooks.length > HOOKS_PER_PAGE) {
+      pager.style.display = 'flex';
+      const info = document.getElementById('hooks-pager-info');
+      if (info) info.textContent = `${start + 1}–${start + pageHooks.length} of ${hooks.length}`;
+      const prev = document.getElementById('hooks-prev');
+      const next = document.getElementById('hooks-next');
+      if (prev) prev.disabled = _hooksPage === 0;
+      if (next) next.disabled = start + HOOKS_PER_PAGE >= hooks.length;
+    } else {
+      pager.style.display = 'none';
+    }
+  }
 
   const typeClass = {
     'Question':    'question',
@@ -180,7 +215,7 @@ function renderHooks(hooks) {
     'Controversy': 'controversy',
   };
 
-  tbody.innerHTML = hooks.map(h => {
+  tbody.innerHTML = pageHooks.map(h => {
     const src = resolveImg(h.thumbnail);
     const thumb = src
       ? `<img class="post-thumb" src="${src}" loading="lazy" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'">`
@@ -412,10 +447,14 @@ async function openReport(handle, name, url) {
   document.querySelectorAll('.comp-item').forEach(el => el.classList.remove('active'));
   document.querySelector(`[data-handle="${handle}"]`)?.classList.add('active');
 
-  // Switch views
-  document.getElementById('overview-view').style.display = 'none';
+  // Switch views — hide ALL other views (user may be coming from the
+  // planner/carousel/scheduler tabs, not just the overview)
+  _resetNav('nav-intel-btn');
   const view = document.getElementById('competitor-view');
   view.style.display = 'flex';
+  document.getElementById('topbar-actions').style.display = '';
+  setText('topbar-title', 'Competitor Intelligence');
+  setText('topbar-sub', 'FrameGen Studio · your weekly competitive brief');
 
   // Fill header
   const initial = (name || handle || '?')[0].toUpperCase();
@@ -466,9 +505,10 @@ async function openReport(handle, name, url) {
     const postsGrid = document.getElementById('cv-posts-grid');
     const topPosts = data.top_posts || [];
     if (topPosts.length) {
+      _cvTopPosts = topPosts;
       postsCard.style.display = '';
       postsGrid.className = 'post-cards-list';
-      postsGrid.innerHTML = topPosts.map(p => {
+      postsGrid.innerHTML = topPosts.map((p, i) => {
         const src = resolveImg(p.thumbnail);
         const thumb = src
           ? `<img src="${src}" loading="lazy" onerror="this.parentElement.innerHTML='<div class=post-card-ph>▶</div>'">`
@@ -481,25 +521,21 @@ async function openReport(handle, name, url) {
         // Hook: prefer extracted, fallback to first caption line
         const capLines = (p.caption || '').split('\n').map(l => l.trim()).filter(Boolean);
         const hookText = p.hook_text || capLines[0] || '';
-        // Body: remaining caption lines after the hook
-        const bodyLines = p.hook_text ? capLines : capLines.slice(1);
-        const bodyStr = bodyLines.join(' ');
-        const bodyExcerpt = bodyStr.length > 160 ? bodyStr.slice(0, 160) + '…' : bodyStr;
 
         const typeClass = p.hook_type ? p.hook_type.toLowerCase().replace(/\s/g, '-') : '';
-        const linkAttr = p.url ? `href="${esc(p.url)}" target="_blank" rel="noopener"` : '';
+        const linkAttr = p.url ? `href="${esc(p.url)}" target="_blank" rel="noopener" onclick="event.stopPropagation()"` : '';
 
-        return `<div class="post-card-row">
+        return `<div class="post-card-row post-card-clickable" onclick="openPostCaptionModal(${i})">
           <a class="post-card-thumb" ${linkAttr}>
             ${thumb}
             ${stats ? `<div class="post-card-stats">${stats}</div>` : ''}
           </a>
           <div class="post-card-info">
             ${hookText ? `<div class="post-card-hook">"${esc(hookText)}"</div>` : ''}
-            ${bodyExcerpt ? `<div class="post-card-body">${esc(bodyExcerpt)}</div>` : ''}
             <div class="post-card-foot">
               ${p.cta ? `<span class="post-card-cta">CTA: ${esc(p.cta)}</span>` : ''}
               ${p.hook_type ? `<span class="type-badge ${typeClass}">${esc(p.hook_type)}</span>` : ''}
+              ${p.caption ? `<span class="post-card-more">Read caption →</span>` : ''}
             </div>
           </div>
         </div>`;
@@ -551,6 +587,8 @@ function showOverview() {
   _resetNav('nav-intel-btn');
   document.getElementById('overview-view').style.display  = 'flex';
   document.getElementById('topbar-actions').style.display = '';
+  setText('topbar-title', 'Competitor Intelligence');
+  setText('topbar-sub', 'FrameGen Studio · your weekly competitive brief');
   document.querySelectorAll('.comp-item').forEach(el => el.classList.remove('active'));
 }
 
@@ -797,13 +835,54 @@ let _carouselPollTimer = null;
 let _carouselJobId = null;
 let _carouselPlan = null;
 let _carouselCategory = 'product'; // 'product' uses /product + Gen Z Beauty; 'fashion' uses /clothes + Gen Z Streetwear
+let _carouselSections = [];        // body template sections in click order; empty = Claude decides
 
 function selectCarouselCategory(cat) {
   if (cat !== 'product' && cat !== 'fashion') return;
   _carouselCategory = cat;
-  document.querySelectorAll('.cat-pill').forEach(btn => {
-    btn.classList.toggle('cat-pill--active', btn.dataset.category === cat);
+  const sel = document.getElementById('carousel-category');
+  if (sel && sel.value !== cat) sel.value = cat;
+  // Fashion is a fixed 6-slide template — the section picker only applies to product mode.
+  const wrap = document.getElementById('carousel-sections-wrap');
+  if (wrap) wrap.style.display = cat === 'fashion' ? 'none' : '';
+}
+
+function toggleSectionsDropdown(e) {
+  if (e) e.stopPropagation();
+  const panel = document.getElementById('carousel-sections-panel');
+  const btn   = document.getElementById('carousel-sections-btn');
+  if (!panel) return;
+  const open = panel.style.display !== 'none';
+  panel.style.display = open ? 'none' : 'flex';
+  if (btn) btn.setAttribute('aria-expanded', String(!open));
+}
+
+document.addEventListener('click', (e) => {
+  const panel = document.getElementById('carousel-sections-panel');
+  const wrap  = document.getElementById('carousel-sections-wrap');
+  if (panel && panel.style.display !== 'none' && wrap && !wrap.contains(e.target)) {
+    panel.style.display = 'none';
+    document.getElementById('carousel-sections-btn')?.setAttribute('aria-expanded', 'false');
+  }
+});
+
+function toggleCarouselSection(s) {
+  const i = _carouselSections.indexOf(s);
+  if (i >= 0) _carouselSections.splice(i, 1); else _carouselSections.push(s);
+  document.querySelectorAll('.sec-dd-item').forEach(item => {
+    const id  = parseInt(item.dataset.section, 10);
+    const pos = _carouselSections.indexOf(id);
+    const cb  = item.querySelector('input[type="checkbox"]');
+    if (cb) cb.checked = pos >= 0;
+    const badge = item.querySelector('.sec-dd-num');
+    if (badge) badge.textContent = pos >= 0 ? String(pos + 2) : '';
   });
+  const label = document.getElementById('carousel-slide-count');
+  if (label) {
+    label.textContent = _carouselSections.length
+      ? `${_carouselSections.length + 2} slides (hook + ${_carouselSections.length} + CTA)`
+      : 'auto — Claude picks 5–8 slides';
+  }
 }
 
 function _escHtml(s) {
@@ -959,7 +1038,11 @@ async function startCarouselGen() {
     const { job_id, error } = await fetch('/api/carousel/generate', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ input, category: _carouselCategory }),
+      body: JSON.stringify({
+        input,
+        category: _carouselCategory,
+        sections: _carouselCategory === 'product' && _carouselSections.length ? _carouselSections : undefined,
+      }),
     }).then(r => r.json());
     if (error) throw new Error(error);
 
@@ -1055,14 +1138,7 @@ let _schAccounts = [];
 let _pickerHooks = [];
 
 function showSchedulerView() {
-  ['nav-intel-btn', 'nav-carousel-btn', 'nav-hookbank-btn'].forEach(id => {
-    document.getElementById(id)?.classList.remove('active');
-  });
-  document.getElementById('nav-scheduler-btn').classList.add('active');
-
-  ['overview-view', 'competitor-view', 'carousel-view', 'hookbank-view'].forEach(id => {
-    document.getElementById(id).style.display = 'none';
-  });
+  _resetNav('nav-scheduler-btn');
   document.getElementById('scheduler-view').style.display = 'flex';
   document.getElementById('topbar-actions').style.display = 'none';
 
@@ -1393,12 +1469,15 @@ async function loadSchedulerQueue() {
   }
 }
 
+let _schQueuePosts = [];
+
 function renderSchedulerQueue(posts) {
   const wrap = document.getElementById('sch-queue');
   const meta = document.getElementById('sch-queue-meta');
   if (!wrap) return;
 
   const upcoming = posts.filter(p => p.status !== 'deleted');
+  _schQueuePosts = upcoming;
   if (meta) meta.textContent = upcoming.length ? `${upcoming.length} post${upcoming.length !== 1 ? 's' : ''}` : '';
 
   if (!upcoming.length) {
@@ -1406,7 +1485,7 @@ function renderSchedulerQueue(posts) {
     return;
   }
 
-  const statusColor = { scheduled: { bg: '#e3f0e7', ink: '#3f7a59' }, published: { bg: '#e8eaf6', ink: '#283593' }, failed: { bg: '#fce4ec', ink: '#c2185b' } };
+  const statusColor = { scheduled: { bg: '#e3f0e7', ink: '#3f7a59' }, posted: { bg: '#e8eaf6', ink: '#283593' }, published: { bg: '#e8eaf6', ink: '#283593' }, failed: { bg: '#fce4ec', ink: '#c2185b' } };
 
   wrap.innerHTML = upcoming.map(p => {
     const sc    = statusColor[p.status] || statusColor.scheduled;
@@ -1424,7 +1503,7 @@ function renderSchedulerQueue(posts) {
       : '';
 
     return `
-    <div class="sch-card">
+    <div class="sch-card" onclick="openSchPostDetail(${p.id})">
       ${mediaThumb ? `<div class="sch-card-thumb">${mediaThumb}</div>` : ''}
       <div class="sch-card-time">
         <div class="sch-card-dt">${esc(dtStr)}</div>
@@ -1436,7 +1515,7 @@ function renderSchedulerQueue(posts) {
         <div class="sch-card-caption">${esc(preview)}</div>
       </div>
       <div class="sch-card-actions">
-        ${canDelete ? `<button class="hb-del-btn" onclick="deleteScheduledPost(${p.id})" title="Remove from queue">
+        ${canDelete ? `<button class="hb-del-btn" onclick="event.stopPropagation(); deleteScheduledPost(${p.id})" title="Remove from queue">
           <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg>
         </button>` : ''}
       </div>
@@ -1449,6 +1528,88 @@ async function deleteScheduledPost(id) {
     const resp = await fetch(`/api/scheduler/posts/${id}`, { method: 'DELETE' }).then(r => r.json());
     if (resp.ok) loadSchedulerQueue();
   } catch (_) {}
+}
+
+// ─── SCHEDULED POST DETAIL MODAL ─────────────────────
+
+let _cvTopPosts = [];
+
+function openPostCaptionModal(i) {
+  const p = _cvTopPosts[i];
+  const modal = document.getElementById('post-caption-modal');
+  const body  = document.getElementById('post-caption-modal-body');
+  if (!p || !modal || !body) return;
+
+  const src = resolveImg(p.thumbnail);
+  const stats = [
+    p.plays ? `▶ ${fmtNum(p.plays)}` : '',
+    p.likes ? `♥ ${fmtNum(p.likes)}` : '',
+  ].filter(Boolean).join('  ');
+  const typeClass = p.hook_type ? p.hook_type.toLowerCase().replace(/\s/g, '-') : '';
+  const capLines = (p.caption || '').split('\n').map(l => l.trim()).filter(Boolean);
+  const hookText = p.hook_text || capLines[0] || '';
+
+  body.innerHTML = `
+    <div style="display:flex; gap:14px; align-items:flex-start; margin-bottom:14px">
+      ${src ? `<img src="${src}" alt="" style="width:110px; flex-shrink:0; border-radius:10px; border:1.5px solid var(--border)" onerror="this.style.display='none'">` : ''}
+      <div style="display:flex; flex-direction:column; gap:8px; min-width:0">
+        ${hookText ? `<div class="post-card-hook">"${esc(hookText)}"</div>` : ''}
+        <div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap">
+          ${p.hook_type ? `<span class="type-badge ${typeClass}">${esc(p.hook_type)}</span>` : ''}
+          ${stats ? `<span style="font-size:12px; color:var(--muted)">${stats}</span>` : ''}
+          ${p.cta ? `<span class="post-card-cta">CTA: ${esc(p.cta)}</span>` : ''}
+        </div>
+        ${p.url ? `<a href="${esc(p.url)}" target="_blank" rel="noopener" style="font-size:12px; color:var(--accent)">↗ View on Instagram</a>` : ''}
+      </div>
+    </div>
+    <div class="sch-detail-caption">${esc(p.caption || 'No caption available.')}</div>`;
+  modal.style.display = 'flex';
+}
+
+function closePostCaptionModal() {
+  const modal = document.getElementById('post-caption-modal');
+  if (modal) modal.style.display = 'none';
+}
+
+function openSchPostDetail(id) {
+  const p = _schQueuePosts.find(x => x.id === id);
+  const modal = document.getElementById('sch-post-modal');
+  const body  = document.getElementById('sch-post-modal-body');
+  if (!p || !modal || !body) return;
+
+  const statusColor = { scheduled: { bg: '#e3f0e7', ink: '#3f7a59' }, posted: { bg: '#e8eaf6', ink: '#283593' }, published: { bg: '#e8eaf6', ink: '#283593' }, failed: { bg: '#fce4ec', ink: '#c2185b' } };
+  const sc = statusColor[p.status] || statusColor.scheduled;
+  const fmtDT = iso => iso ? new Date(iso).toLocaleString('en-US', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric', hour: '2-digit', minute: '2-digit' }) : '';
+
+  const isVideo = (p.media_filename || '').match(/\.(mp4|mov|webm)$/i);
+  const media = p.media_url
+    ? (isVideo
+        ? `<video class="sch-detail-media" src="${esc(p.media_url)}" controls muted></video>`
+        : `<img class="sch-detail-media" src="${esc(p.media_url)}" alt="" onerror="this.style.display='none'">`)
+    : '';
+
+  const row = (label, val) => val ? `<div class="sch-detail-row"><div class="sch-detail-label">${label}</div><div class="sch-detail-val">${val}</div></div>` : '';
+
+  body.innerHTML = `
+    ${row('Status', `<span class="sch-status-badge" style="background:${sc.bg}; color:${sc.ink}">${esc(p.status)}</span>`)}
+    ${row(p.status === 'scheduled' ? 'Scheduled for' : 'Posted', p.scheduled_for ? esc(fmtDT(p.scheduled_for)) : 'Posted immediately')}
+    ${row('Account', p.account_label ? '@' + esc(p.account_label) : '')}
+    ${row('Hook', p.hook_text ? `"${esc(p.hook_text)}"` : '')}
+    ${row('Angle', esc(p.angle || ''))}
+    ${row('CTA', esc(p.cta || ''))}
+    ${row('Creative', media)}
+    ${row('Created', p.created_at ? esc(fmtDT(p.created_at)) : '')}
+    <div class="sch-detail-row" style="flex-direction:column; gap:6px">
+      <div class="sch-detail-label" style="width:auto">Full caption</div>
+      <div class="sch-detail-caption">${esc(p.caption || '—')}</div>
+    </div>
+  `;
+  modal.style.display = 'flex';
+}
+
+function closeSchPostModal() {
+  const modal = document.getElementById('sch-post-modal');
+  if (modal) modal.style.display = 'none';
 }
 
 // ─── HOOK PICKER MODAL ───────────────────────────────
@@ -1530,15 +1691,18 @@ const _HB_TYPE_COLORS = {
   'Stat':          { bg: '#e8eaf6', ink: '#283593' },
 };
 
-function toggleHbForm() {
-  const body    = document.getElementById('hb-form-body');
-  const chevron = document.getElementById('hb-chevron');
-  const toggle  = document.getElementById('hb-form-toggle');
+function _toggleFormSection(bodyId, chevronId, toggleId) {
+  const body    = document.getElementById(bodyId);
+  const chevron = document.getElementById(chevronId);
+  const toggle  = document.getElementById(toggleId);
   const open    = !body.classList.contains('collapsed');
   body.classList.toggle('collapsed', open);
   chevron.classList.toggle('collapsed', open);
   toggle.setAttribute('aria-expanded', String(!open));
 }
+
+function toggleHbForm()  { _toggleFormSection('hb-form-body', 'hb-chevron', 'hb-form-toggle'); }
+function toggleSchForm() { _toggleFormSection('sch-form-body', 'sch-chevron', 'sch-form-toggle'); }
 
 function showHookBankView() {
   _resetNav('nav-hookbank-btn');
@@ -2080,6 +2244,7 @@ function _ceRestoreSlideEl(html, slideIdx) {
   // Re-attach editor behavior
   wrap.querySelectorAll('.ph').forEach(ph => _ceMakeMovable(ph, { kind: 'ph' }));
   wrap.querySelectorAll('.tape, .arrow').forEach(el => _ceMakeMovable(el, { kind: 'deco' }));
+  wrap.querySelectorAll('.swatch').forEach(el => _ceMakeMovable(el, { kind: 'swatch' }));
   wrap.querySelectorAll('.hl, .serif, .cap, .ey').forEach(el => _ceMakeEditable(el));
   return wrap;
 }
@@ -2114,6 +2279,7 @@ function _ceBuildSlideEl(sectionIdx, imgUrls, planSlide, slideIdx) {
 
   // Tape and arrow decorations — draggable + resizable overlays
   wrap.querySelectorAll('.tape, .arrow').forEach(el => _ceMakeMovable(el, { kind: 'deco' }));
+  wrap.querySelectorAll('.swatch').forEach(el => _ceMakeMovable(el, { kind: 'swatch' }));
 
   // NOTE: we intentionally do NOT auto-populate template text with plan
   // headline/emphasis/support. The FrameGen sections ship with carefully
@@ -2130,8 +2296,9 @@ function _ceBuildSlideEl(sectionIdx, imgUrls, planSlide, slideIdx) {
 }
 
 function _ceFillImage(phEl, imgUrl) {
-  // Remove any existing <img> children first
-  phEl.querySelectorAll('img').forEach(n => n.remove());
+  // Remove any existing photo <img> children — but keep tape/arrow decorations
+  // the template nests inside the box.
+  phEl.querySelectorAll('img:not(.tape):not(.arrow)').forEach(n => n.remove());
   phEl.classList.remove('empty');
   const img = document.createElement('img');
   img.alt = '';
@@ -2142,7 +2309,8 @@ function _ceFillImage(phEl, imgUrl) {
     img.remove();
   };
   img.src = imgUrl;
-  phEl.appendChild(img);
+  // Insert before decorations so the photo sits underneath (tape/arrow are z-index:5)
+  phEl.insertBefore(img, phEl.firstChild);
 }
 
 function _cePopulateText(wrap, planSlide) {
@@ -2228,6 +2396,7 @@ function _ceMakeEditable(el) {
     const startY = e.clientY;
     const initTx = parseFloat(el.dataset.tx || '0');
     const initTy = parseFloat(el.dataset.ty || '0');
+    _ceInitTransformState(el);
     let moved = false;
     el.classList.add('ce-dragging');
     const onMove = (ev) => {
@@ -2238,7 +2407,7 @@ function _ceMakeEditable(el) {
       const ny = initTy + dy;
       el.dataset.tx = nx;
       el.dataset.ty = ny;
-      el.style.transform = `translate(${nx}px, ${ny}px)`;
+      _ceComposeTransform(el);
     };
     const onUp = () => {
       el.classList.remove('ce-dragging');
@@ -2286,15 +2455,14 @@ function _ceMakeMovable(el, opts = {}) {
     const startY = e.clientY;
     const initTx = parseFloat(el.dataset.tx || '0');
     const initTy = parseFloat(el.dataset.ty || '0');
-    // Preserve any rotate() the template applied inline
-    const inlineRot = _ceExtractRotate(el.style.transform || el.getAttribute('style') || '');
+    _ceInitTransformState(el);
     el.classList.add('ce-dragging');
     const onMove = (ev) => {
       const nx = initTx + (ev.clientX - startX) / scale;
       const ny = initTy + (ev.clientY - startY) / scale;
       el.dataset.tx = nx;
       el.dataset.ty = ny;
-      el.style.transform = `translate(${nx}px, ${ny}px)${inlineRot}`;
+      _ceComposeTransform(el);
     };
     const onUp = () => {
       el.classList.remove('ce-dragging');
@@ -2313,9 +2481,36 @@ function _ceMakeMovable(el, opts = {}) {
   }
 }
 
-function _ceExtractRotate(styleStr) {
-  const m = styleStr && styleStr.match(/rotate\([^)]+\)/);
-  return m ? ' ' + m[0] : '';
+// ─── Transform state ───────────────────────────────
+// Template decorations ship inline transforms like "scaleY(-1) rotate(-32deg)"
+// or "translateX(-50%) rotate(2deg)". We decompose those once into dataset
+// fields (baseT / rot / fx / fy) and always recompose the full transform, so
+// dragging, rotating and flipping never destroy each other.
+function _ceInitTransformState(el) {
+  if (el.dataset.tfInit) return;
+  el.dataset.tfInit = '1';
+  const t = el.style.transform || '';
+  // Keep percentage-based centering (e.g. translateX(-50%)) as an opaque base
+  el.dataset.baseT = (t.match(/translate[XY]?\([^)]*%[^)]*\)/g) || []).join(' ');
+  const rotM = t.match(/rotate\((-?[\d.]+)deg\)/);
+  el.dataset.rot = rotM ? rotM[1] : '0';
+  el.dataset.fx = /scaleX\(\s*-1\s*\)|scale\(\s*-1\s*,/.test(t) ? '-1' : '1';
+  el.dataset.fy = /scaleY\(\s*-1\s*\)|scale\([^,)]+,\s*-1\s*\)/.test(t) ? '-1' : '1';
+}
+
+function _ceComposeTransform(el) {
+  _ceInitTransformState(el);
+  const tx  = parseFloat(el.dataset.tx || '0');
+  const ty  = parseFloat(el.dataset.ty || '0');
+  const rot = parseFloat(el.dataset.rot || '0');
+  const fx  = el.dataset.fx === '-1' ? -1 : 1;
+  const fy  = el.dataset.fy === '-1' ? -1 : 1;
+  const parts = [];
+  if (tx || ty) parts.push(`translate(${tx}px, ${ty}px)`);
+  if (el.dataset.baseT) parts.push(el.dataset.baseT);
+  if (rot) parts.push(`rotate(${rot}deg)`);
+  if (fx !== 1 || fy !== 1) parts.push(`scale(${fx}, ${fy})`);
+  el.style.transform = parts.join(' ');
 }
 
 // Add resize handles to the currently-selected element. Called from ceSelectText.
@@ -2516,8 +2711,19 @@ function _ceShowImageInspector(el) {
   const w = Math.round(rect.width / scale);
   const h = Math.round(rect.height / scale);
   const isPh = el.dataset.kind === 'ph' || el.classList.contains('ph');
+  const isSwatch = el.dataset.kind === 'swatch' || el.classList.contains('swatch');
+  _ceInitTransformState(el);
+  const rot = parseFloat(el.dataset.rot || '0');
+  const fillHex = _rgbToHex(getComputedStyle(el).backgroundColor) || '#cccccc';
   insp.innerHTML = `
-    <div class="ce-insp-label">${isPh ? 'Image box' : 'Decoration'}</div>
+    <div class="ce-insp-label">${isPh ? 'Image box' : isSwatch ? 'Color dot' : 'Decoration'}</div>
+    ${isSwatch ? `
+    <div class="ce-insp-row">
+      <label>Fill</label>
+      <input type="color" value="${fillHex}"
+        oninput="ceApplyStyle('background', this.value)">
+    </div>
+    ` : ''}
     <div class="ce-insp-row">
       <label>Width</label>
       <input type="number" min="10" max="2000" step="2" value="${w}"
@@ -2528,11 +2734,20 @@ function _ceShowImageInspector(el) {
       <input type="number" min="10" max="2000" step="2" value="${h}"
         oninput="ceApplyStyle('height', this.value + 'px')">
     </div>
+    ${isSwatch ? '' : `
     <div class="ce-insp-row">
       <label>Rotate</label>
-      <input type="number" step="1" min="-180" max="180" value="0"
+      <input type="number" step="1" min="-180" max="180" value="${rot}"
         oninput="ceApplyRotate(this.value)">
     </div>
+    <div class="ce-insp-row">
+      <label>Flip</label>
+      <div style="display:flex;gap:6px;flex:1">
+        <button id="ce-flip-h" class="ce-tool${el.dataset.fx === '-1' ? ' active' : ''}" style="flex:1" onclick="ceFlip('h')" title="Flip horizontal">&#8596; H</button>
+        <button id="ce-flip-v" class="ce-tool${el.dataset.fy === '-1' ? ' active' : ''}" style="flex:1" onclick="ceFlip('v')" title="Flip vertical">&#8597; V</button>
+      </div>
+    </div>
+    `}
     ${isPh ? `
     <div class="ce-insp-row">
       <label>Corners</label>
@@ -2555,9 +2770,20 @@ function _ceShowImageInspector(el) {
 
 function ceApplyRotate(deg) {
   if (!_ceSelectedEl) return;
-  const tx = parseFloat(_ceSelectedEl.dataset.tx || '0');
-  const ty = parseFloat(_ceSelectedEl.dataset.ty || '0');
-  _ceSelectedEl.style.transform = `translate(${tx}px, ${ty}px) rotate(${deg}deg)`;
+  _ceInitTransformState(_ceSelectedEl);
+  _ceSelectedEl.dataset.rot = String(parseFloat(deg) || 0);
+  _ceComposeTransform(_ceSelectedEl);
+}
+
+function ceFlip(axis) {
+  if (!_ceSelectedEl) return;
+  const el = _ceSelectedEl;
+  _ceInitTransformState(el);
+  const key = axis === 'v' ? 'fy' : 'fx';
+  el.dataset[key] = el.dataset[key] === '-1' ? '1' : '-1';
+  _ceComposeTransform(el);
+  const btn = document.getElementById(axis === 'v' ? 'ce-flip-v' : 'ce-flip-h');
+  if (btn) btn.classList.toggle('active', el.dataset[key] === '-1');
 }
 
 function ceToggleItalic() {
@@ -2570,9 +2796,10 @@ function ceToggleItalic() {
 
 function ceResetPosition() {
   if (!_ceSelectedEl) return;
+  _ceInitTransformState(_ceSelectedEl);
   _ceSelectedEl.dataset.tx = '0';
   _ceSelectedEl.dataset.ty = '0';
-  _ceSelectedEl.style.transform = '';
+  _ceComposeTransform(_ceSelectedEl);
 }
 
 function ceDeleteSelected() {

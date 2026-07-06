@@ -75,11 +75,12 @@ def get_competitors() -> list:
             or _text(props.get("Profile URL"))
         )
 
-        # Normalize handle: strip @ and trailing slashes
+        # Normalize handle: strip @, query strings, and trailing path/slashes
         if handle:
-            handle = handle.lstrip("@").split("instagram.com/")[-1].strip("/")
+            handle = handle.lstrip("@").split("instagram.com/")[-1]
         elif url and "instagram.com" in url:
-            handle = url.split("instagram.com/")[-1].strip("/")
+            handle = url.split("instagram.com/")[-1]
+        handle = handle.split("?")[0].strip("/").split("/")[0]
 
         if name or handle:
             competitors.append({

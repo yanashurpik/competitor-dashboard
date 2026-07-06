@@ -250,6 +250,11 @@
                 </tbody>
               </table>
             </div>
+            <div id="hooks-pager" class="hooks-pager" style="display:none">
+              <button class="pager-btn" id="hooks-prev" onclick="hooksPageMove(-1)">‹ Prev</button>
+              <span class="pager-info" id="hooks-pager-info"></span>
+              <button class="pager-btn" id="hooks-next" onclick="hooksPageMove(1)">Next ›</button>
+            </div>
           </section>
 
         </div><!-- /overview-view -->
@@ -260,29 +265,56 @@
           <div class="card">
             <div class="card-top"><h2 class="card-h">Generate a carousel</h2></div>
             <p style="font-size:13px; color:var(--muted); margin-bottom:14px; line-height:1.5">
-              Paste an Instagram post link, or describe a content idea. Claude writes the carousel in {{ brand.short_name }}'s
-              brand voice, generates AI images with Higgsfield, and renders finished slides in your carousel style.
+              Write your hook — it goes on slide 1 exactly as typed. Claude builds the rest of the carousel around it
+              in {{ brand.short_name }}'s brand voice, generates AI images with Higgsfield, and renders finished slides
+              in your carousel style.
             </p>
-            <div role="radiogroup" aria-label="Carousel style" style="display:flex; gap:8px; margin-bottom:12px">
-              <button type="button" class="cat-pill cat-pill--active" data-category="product" onclick="selectCarouselCategory('product')">
-                <span style="font-weight:700">Product</span>
-                <span style="opacity:.7; font-size:11.5px; margin-left:6px">/product · Gen Z Beauty</span>
-              </button>
-              <button type="button" class="cat-pill" data-category="fashion" onclick="selectCarouselCategory('fashion')">
-                <span style="font-weight:700">Fashion</span>
-                <span style="opacity:.7; font-size:11.5px; margin-left:6px">/clothes · Gen Z Streetwear</span>
-              </button>
+            <div style="display:flex; gap:12px; margin-bottom:14px; flex-wrap:wrap; align-items:flex-end">
+              <div style="display:flex; flex-direction:column; gap:6px; min-width:220px">
+                <label class="hb-label">Style</label>
+                <select id="carousel-category" class="hb-select" onchange="selectCarouselCategory(this.value)">
+                  <option value="product" selected>Product · Gen Z Beauty</option>
+                  <option value="fashion">Fashion · Gen Z Streetwear</option>
+                </select>
+              </div>
+              <div id="carousel-sections-wrap" style="display:flex; flex-direction:column; gap:6px; position:relative; flex:1; min-width:280px; max-width:440px">
+                <label class="hb-label">Slide templates</label>
+                <button type="button" class="sec-dd-btn" id="carousel-sections-btn" onclick="toggleSectionsDropdown(event)" aria-expanded="false">
+                  <span id="carousel-slide-count">auto — Claude picks 5–8 slides</span>
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0; color:var(--muted)"><polyline points="6 9 12 15 18 9"/></svg>
+                </button>
+                <div id="carousel-sections-panel" class="sec-dd-panel" style="display:none">
+                  <div class="sec-dd-hint">Pick templates in slide order — Cover &amp; CTA are always included</div>
+                  <div class="sec-dd-locked"><span class="sec-dd-lock">🔒</span><span class="sec-dd-num">1</span><span class="sec-dd-name">Cover</span><span class="sec-dd-imgs">1 img</span></div>
+                  <label class="sec-dd-item" data-section="1"><input type="checkbox" onchange="toggleCarouselSection(1)"><span class="sec-dd-num"></span><span class="sec-dd-name">Refine</span><span class="sec-dd-imgs">5 img</span></label>
+                  <label class="sec-dd-item" data-section="2"><input type="checkbox" onchange="toggleCarouselSection(2)"><span class="sec-dd-num"></span><span class="sec-dd-name">Full Image</span><span class="sec-dd-imgs">1 img</span></label>
+                  <label class="sec-dd-item" data-section="3"><input type="checkbox" onchange="toggleCarouselSection(3)"><span class="sec-dd-num"></span><span class="sec-dd-name">Store Images</span><span class="sec-dd-imgs">3 img</span></label>
+                  <label class="sec-dd-item" data-section="4"><input type="checkbox" onchange="toggleCarouselSection(4)"><span class="sec-dd-num"></span><span class="sec-dd-name">Turn Any Image</span><span class="sec-dd-imgs">2 img</span></label>
+                  <label class="sec-dd-item" data-section="5"><input type="checkbox" onchange="toggleCarouselSection(5)"><span class="sec-dd-num"></span><span class="sec-dd-name">Consistent Shoots</span><span class="sec-dd-imgs">2 img</span></label>
+                  <label class="sec-dd-item" data-section="6"><input type="checkbox" onchange="toggleCarouselSection(6)"><span class="sec-dd-num"></span><span class="sec-dd-name">Ad Campaigns</span><span class="sec-dd-imgs">3 img</span></label>
+                  <label class="sec-dd-item" data-section="7"><input type="checkbox" onchange="toggleCarouselSection(7)"><span class="sec-dd-num"></span><span class="sec-dd-name">Scale</span><span class="sec-dd-imgs">3 img</span></label>
+                  <div class="sec-dd-locked"><span class="sec-dd-lock">🔒</span><span class="sec-dd-num">N</span><span class="sec-dd-name">CTA</span><span class="sec-dd-imgs">1 img</span></div>
+                </div>
+              </div>
             </div>
             <style>
-              .cat-pill { flex:1; padding:10px 14px; border:1.5px solid #e0ddd2; background:#fff; border-radius:10px; font-family:inherit; font-size:13px; color:#5d5345; cursor:pointer; text-align:left; transition:border-color .12s, background .12s, color .12s; }
-              .cat-pill:hover { border-color:#c8c2b3; }
-              .cat-pill--active { border-color:#222; background:#222; color:#fff; }
-              .cat-pill--active span[style*="opacity"] { color:#fff; opacity:.8 !important; }
+              .sec-dd-btn { display:flex; align-items:center; justify-content:space-between; gap:8px; width:100%; padding:9px 12px; border:1.5px solid var(--border); background:#fff; border-radius:var(--r); font-family:inherit; font-size:13px; color:var(--ink); cursor:pointer; text-align:left; transition:border-color .12s; }
+              .sec-dd-btn:hover { border-color:#c8c2b3; }
+              .sec-dd-panel { position:absolute; top:100%; left:0; right:0; margin-top:4px; z-index:60; background:#fff; border:1.5px solid var(--border); border-radius:var(--r); box-shadow:var(--shadow-lg); padding:6px; display:flex; flex-direction:column; gap:2px; }
+              .sec-dd-hint { padding:6px 10px 8px; font-size:11.5px; line-height:1.4; color:var(--muted); border-bottom:1px solid var(--border); margin-bottom:4px; }
+              .sec-dd-item, .sec-dd-locked { display:grid; grid-template-columns:16px 20px 1fr auto; align-items:center; gap:8px; padding:7px 10px; border-radius:8px; font-size:12.5px; }
+              .sec-dd-item { color:var(--ink); cursor:pointer; }
+              .sec-dd-item:hover { background:#faf6ef; }
+              .sec-dd-item input { accent-color:#CC3325; margin:0; }
+              .sec-dd-locked { color:var(--muted); }
+              .sec-dd-lock { font-size:11px; text-align:center; }
+              .sec-dd-num { font-weight:800; color:#CC3325; text-align:center; }
+              .sec-dd-imgs { font-size:11px; color:var(--muted); justify-self:end; }
             </style>
             <textarea
               id="carousel-input"
               class="carousel-input"
-              placeholder="https://www.instagram.com/p/... — or — A carousel about why generic AI prompts fail for ecommerce brands"
+              placeholder="Your hook — e.g. Nana banana for ecommerce — appears on slide 1 word for word"
             ></textarea>
             <button class="run-btn" id="carousel-gen-btn" onclick="startCarouselGen()" style="margin-top:14px">
               <svg width="10" height="10" viewBox="0 0 10 10"><polygon points="2,1 9,5 2,9" fill="currentColor"/></svg>
@@ -333,12 +365,12 @@
 
           <!-- Save form -->
           <div class="card">
-            <button class="hb-form-toggle" id="hb-form-toggle" onclick="toggleHbForm()" aria-expanded="true">
+            <button class="hb-form-toggle" id="hb-form-toggle" onclick="toggleHbForm()" aria-expanded="false">
               <h2 class="card-h">Save a hook</h2>
-              <svg class="hb-chevron" id="hb-chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
+              <svg class="hb-chevron collapsed" id="hb-chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
             </button>
 
-            <div id="hb-form-body">
+            <div id="hb-form-body" class="collapsed">
               <p style="font-size:13px; color:var(--muted); margin-bottom:16px; line-height:1.5">
                 Paste the opening lines of any reel. Claude identifies the template pattern ("Stop doing X", "NUMBER things I wish I knew about X", etc.) so you can filter and steal the formula.
               </p>
@@ -412,11 +444,15 @@
 
           <!-- Compose card -->
           <div class="card">
-            <div class="card-top">
+            <button class="hb-form-toggle" id="sch-form-toggle" onclick="toggleSchForm()" aria-expanded="false">
               <h2 class="card-h">Compose post</h2>
-              <span class="card-meta" id="sch-account-status"></span>
-            </div>
+              <span style="display:flex; align-items:center; gap:10px">
+                <span class="card-meta" id="sch-account-status"></span>
+                <svg class="hb-chevron collapsed" id="sch-chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
+              </span>
+            </button>
 
+            <div id="sch-form-body" class="collapsed">
             <div class="sch-grid">
 
               <!-- Hook -->
@@ -557,6 +593,7 @@
               </button>
               <span id="sch-post-msg" style="font-size:13px; color:var(--muted); margin-left:4px"></span>
             </div>
+            </div><!-- /sch-form-body -->
           </div>
 
           <!-- Upcoming queue -->
@@ -610,6 +647,32 @@
             </div>
             <input type="text" id="hook-picker-search" class="hb-input" placeholder="Search hooks, templates, or types…" oninput="filterPickerHooks()" style="margin-bottom:12px; width:100%">
             <div id="hook-picker-list" class="hook-picker-list"></div>
+          </div>
+        </div>
+
+        <!-- SCHEDULED POST DETAIL MODAL -->
+        <div id="sch-post-modal" class="modal-overlay" style="display:none" onclick="if(event.target===this)closeSchPostModal()">
+          <div class="modal-box" onclick="event.stopPropagation()">
+            <div class="modal-head">
+              <span class="modal-title">Scheduled post</span>
+              <button class="modal-close" onclick="closeSchPostModal()">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+              </button>
+            </div>
+            <div id="sch-post-modal-body" style="overflow-y:auto"></div>
+          </div>
+        </div>
+
+        <!-- POST CAPTION MODAL -->
+        <div id="post-caption-modal" class="modal-overlay" style="display:none" onclick="if(event.target===this)closePostCaptionModal()">
+          <div class="modal-box" onclick="event.stopPropagation()">
+            <div class="modal-head">
+              <span class="modal-title">Post</span>
+              <button class="modal-close" onclick="closePostCaptionModal()">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+              </button>
+            </div>
+            <div id="post-caption-modal-body" style="overflow-y:auto"></div>
           </div>
         </div>
 

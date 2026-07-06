@@ -20,6 +20,7 @@ This dashboard ships with **FrameGen Studio** as the default brand so the demo w
 - [Environment variables](#environment-variables)
 - [Manual setup (for developers)](#manual-setup-for-developers)
 - [Database](#database)
+- [Documentation](#documentation)
 
 ---
 
@@ -89,8 +90,8 @@ A progress bar tracks both jobs in real time. The brief appears below the topbar
 **How to use it:**
 
 1. Choose **Product** or **Fashion** with the pill toggle at the top of the view.
-2. Paste an Instagram URL or describe an idea in the text box.
-3. Click **Generate plan** — Claude scrapes (if a URL) or reads your description, then proposes slide-by-slide copy. Takes ~20 sec.
+2. Optionally pick the body slide layouts (template sections) — hook and CTA slides are always included, so 5 picked sections = a 7-slide carousel. Leave empty and Claude decides.
+3. Write your hook in the text box — it appears on slide 1 word for word. Click **Generate plan** — Claude builds the slide-by-slide copy around it. Takes ~20 sec.
 4. Review the plan. Each slide shows the copy Claude will use. Edit inline if needed.
 5. Click **Approve & generate images** — Higgsfield renders one image per slide against your reference photos. Takes 1–3 min.
 6. Download finished slides as PNGs.
@@ -242,6 +243,20 @@ In Claude Code, anytime:
 | Database | PostgreSQL (Supabase or local) |
 | Frontend | Vanilla JS · Chart.js |
 
+**Project layout:**
+
+| Package | What lives there |
+|---|---|
+| `app.py` | Flask app factory, `.env` loading, request logging |
+| `routes/` | One blueprint per domain: pages, planner, dashboard, analysis jobs, carousel, scheduler, hook bank, docs |
+| `intelligence/` | Scrape → analyze → weekly-brief pipelines |
+| `carousel_generation/` | Two-phase carousel pipeline (plan → images) |
+| `db/` | PostgreSQL access, one module per table group |
+| `prompts/` | Every Claude prompt, one `.md` file each (`__KEY__` placeholders) |
+| `documentation/` | Per-pipeline developer docs, prompt catalog, testing commands |
+
+Interactive API documentation (Swagger UI) is served at **`/docs`**, with the OpenAPI spec at `/api/openapi.json`.
+
 **Files that define your brand:**
 
 | File | What it controls |
@@ -249,8 +264,7 @@ In Claude Code, anytime:
 | `brand_config.json` | Dashboard name, handle, topbar taglines |
 | `BRAND.md` | Voice, positioning, content pillars, what to never say |
 | `BRAND_STYLE.md` | Colors, fonts, photography rules, palette discipline |
-| `IMAGE_STYLE.md` | AI image generation style notes for Higgsfield |
-| `GenZ_Beauty_Campaign_Guide.md` | Product carousel image prompting rules |
+| `IMAGE_STYLE.md` | Product carousel image prompting rules (Higgsfield style notes) |
 | `GenZ_Streetwear_Campaign_Guide.md` | Fashion carousel image prompting rules |
 
 `BRAND.md` and `BRAND_STYLE.md` are reloaded on every request (no restart needed). `brand_config.json` requires an app restart.
@@ -268,6 +282,7 @@ In Claude Code, anytime:
 | `ANALYSIS_MODEL` | No | Claude model for competitor analysis (default: `claude-sonnet-4-6`) |
 | `BRIEF_MODEL` | No | Claude model for writing briefs (default: `claude-sonnet-4-6`) |
 | `CAPTION_MODEL` | No | Claude model for captions (default: `claude-haiku-4-5-20251001`) |
+| `HOOK_TEMPLATIZE_MODEL` | No | Claude model for Hook Bank template extraction (default: `claude-haiku-4-5-20251001`) |
 | `NOTION_TOKEN` | No | Sync competitors list from a Notion database |
 | `NOTION_COMPETITORS_DB_ID` | No | Notion DB ID containing your competitor handles |
 
@@ -296,13 +311,13 @@ source .venv/bin/activate
 python app.py
 ```
 
-Open `http://localhost:5555`. All database tables are created automatically on first boot — no migration commands needed.
+Open `http://localhost:5555` (API docs at `http://localhost:5555/docs`). All database tables are created automatically on first boot — no migration commands needed.
 
 ---
 
 ## Database
 
-Tables are created automatically on every start via `db.init_db()`. Adding new columns is handled through the `MIGRATIONS` list in `db.py` — each migration runs once and is idempotent.
+Tables are created automatically on every start via `db.init_db()`. Adding new columns is handled through the `MIGRATIONS` list in `db/schema.py` — each migration runs once and is idempotent.
 
 **Tables:**
 
@@ -345,6 +360,22 @@ FROM scheduled_posts
 WHERE status = 'scheduled'
 ORDER BY scheduled_for ASC;
 ```
+
+---
+
+## Documentation
+
+Developer docs live in [`documentation/`](documentation/README.md) — one page per pipeline with flow diagrams, the prompts and env vars each uses, and copy-paste curl commands:
+
+- [Intelligence pipeline](documentation/intelligence-pipeline.md) — scrape → analyze → weekly brief
+- [Carousel pipeline](documentation/carousel-pipeline.md) — plan → approve → images
+- [Scheduler](documentation/scheduler.md) — Zernio media/captions/posts
+- [Hook Bank](documentation/hook-bank.md) — template extraction
+- [Content Planner](documentation/planner.md) — idea CRUD
+- [Prompt catalog](documentation/prompts.md) — every Claude prompt, its placeholders, and its model env var
+- [Testing commands](documentation/testing.md) — curl commands for every endpoint
+
+Interactive API docs (Swagger UI) are served by the running app at [`/docs`](http://localhost:5555/docs).
 
 ---
 
