@@ -1,0 +1,518 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Build Your Own Content Dashboard — The Prompts</title>
+<style>
+  @font-face { font-family: 'Bricolage'; src: url('static/fonts/BricolageGrotesque-Variable.ttf'); }
+  @font-face { font-family: 'InterVar'; src: url('static/fonts/Inter-Variable.ttf'); }
+  @font-face { font-family: 'Baskerville It'; src: url('static/fonts/LibreBaskerville-Italic.ttf'); }
+  @font-face { font-family: 'JBMono'; src: url('static/fonts/JetBrainsMono-Variable.ttf'); }
+
+  @page { size: A4; margin: 0; }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    font-family: 'InterVar', sans-serif;
+    background: #fbfbf9;
+    color: #111111;
+    font-size: 10.5pt;
+    line-height: 1.55;
+  }
+
+  .page {
+    width: 210mm;
+    height: 296.5mm;
+    overflow: hidden;
+    padding: 18mm 20mm 16mm;
+    page-break-after: always;
+    position: relative;
+    background: #fbfbf9;
+  }
+  .page:last-child { page-break-after: auto; }
+
+  .footer {
+    position: absolute; bottom: 10mm; left: 20mm; right: 20mm;
+    display: flex; justify-content: space-between;
+    font-size: 8pt; color: #7a7a73;
+    border-top: 1px solid #e4e0d5; padding-top: 8px;
+  }
+
+  h1 {
+    font-family: 'Bricolage', sans-serif;
+    font-weight: 800;
+    font-size: 34pt;
+    line-height: 1.08;
+    letter-spacing: -0.5pt;
+    margin-bottom: 16px;
+  }
+  h2 {
+    font-family: 'Bricolage', sans-serif;
+    font-weight: 800;
+    font-size: 19pt;
+    line-height: 1.15;
+    margin-bottom: 10px;
+  }
+  h3 {
+    font-family: 'Bricolage', sans-serif;
+    font-weight: 700;
+    font-size: 12pt;
+    margin: 18px 0 6px;
+  }
+  .em { font-family: 'Baskerville It', serif; font-style: italic; color: #d24034; }
+
+  .kicker {
+    font-size: 9pt; font-weight: 700; letter-spacing: 2pt;
+    text-transform: uppercase; color: #d24034; margin-bottom: 10px;
+  }
+  .viewnum {
+    display: inline-block;
+    font-family: 'JBMono', monospace;
+    font-size: 9pt; font-weight: 700; color: #d24034;
+    border: 1.5px solid #d24034; border-radius: 20px;
+    padding: 2px 10px; margin-bottom: 10px;
+  }
+
+  p { margin-bottom: 10px; color: #444444; }
+  p.lead { font-size: 12pt; color: #111111; }
+
+  .prompt {
+    background: #f3f3ef;
+    border: 1.5px solid #e4e0d5;
+    border-left: 4px solid #d24034;
+    border-radius: 10px;
+    padding: 14px 16px;
+    margin: 12px 0;
+  }
+  .prompt .plabel {
+    font-size: 8pt; font-weight: 700; letter-spacing: 1.5pt;
+    text-transform: uppercase; color: #d24034; margin-bottom: 8px;
+    font-family: 'InterVar', sans-serif;
+  }
+  .prompt pre {
+    font-family: 'JBMono', monospace;
+    font-size: 8.2pt;
+    line-height: 1.5;
+    white-space: pre-wrap;
+    color: #111111;
+  }
+
+  .tiers { display: flex; flex-direction: column; gap: 14px; margin: 18px 0; }
+  .tier {
+    background: #ffffff;
+    border: 1.5px solid #e4e0d5; border-radius: 12px;
+    padding: 16px 20px;
+    display: flex; gap: 20px; align-items: flex-start;
+  }
+  .tier.hot { border-color: #d24034; border-width: 2px; }
+  .tier .price {
+    font-family: 'Bricolage', sans-serif; font-weight: 800;
+    font-size: 19pt; line-height: 1.1;
+    width: 32mm; flex-shrink: 0;
+  }
+  .tier .price small {
+    display: block; font-family: 'InterVar', sans-serif; font-weight: 700;
+    font-size: 7.5pt; letter-spacing: 1.5pt; text-transform: uppercase;
+    color: #7a7a73; margin-top: 4px;
+  }
+  .tier .price .red { color: #d24034; }
+  .tier h4 { font-family: 'Bricolage', sans-serif; font-weight: 700; font-size: 12pt; margin-bottom: 4px; }
+  .tier p { margin-bottom: 4px; font-size: 9.5pt; }
+  .tier .dm { font-family: 'JBMono', monospace; font-size: 8.5pt; color: #d24034; font-weight: 700; }
+
+  ul.checks { list-style: none; margin: 8px 0 12px; }
+  ul.checks li { padding-left: 18px; position: relative; margin-bottom: 5px; color: #444444; }
+  ul.checks li::before { content: "—"; position: absolute; left: 0; color: #d24034; font-weight: 700; }
+
+  .tip {
+    background: #ffd9d3; border-radius: 10px;
+    padding: 10px 14px; margin: 12px 0;
+    font-size: 9.5pt; color: #6e1714;
+  }
+  .tip b { color: #111111; }
+
+  .cover { display: flex; flex-direction: column; justify-content: center; }
+  .cover .logo {
+    font-family: 'Bricolage', sans-serif; font-weight: 800; font-size: 11pt;
+    margin-bottom: 60px;
+  }
+  .cover .logo span { color: #d24034; }
+  .cover h1 { font-size: 44pt; margin-bottom: 22px; }
+  .cover .sub { font-size: 13pt; color: #444444; max-width: 130mm; margin-bottom: 40px; }
+  .toc { border-top: 1.5px solid #111111; max-width: 130mm; }
+  .toc-row {
+    display: flex; gap: 14px; align-items: baseline;
+    padding: 9px 0; border-bottom: 1px solid #e4e0d5;
+  }
+  .toc-row .n { font-family: 'JBMono', monospace; font-size: 9pt; color: #d24034; font-weight: 700; width: 22px; }
+  .toc-row .t { font-family: 'Bricolage', sans-serif; font-weight: 700; font-size: 11.5pt; }
+  .toc-row .d { font-size: 9pt; color: #7a7a73; margin-left: auto; text-align: right; }
+</style>
+</head>
+<body>
+
+<!-- ═══════════ COVER ═══════════ -->
+<div class="page cover">
+  <div class="logo">@frame.gen<span>.</span>studio</div>
+  <div class="kicker">Free resource — copy, paste, build</div>
+  <h1>Build your own <span class="em">content dashboard</span></h1>
+  <p class="sub">Six prompts that recreate the exact system we use to run our Instagram: competitor intelligence, a carousel generator, a content planner, a hook bank, and a post scheduler. Paste them into Claude Code (or any AI coding agent) one at a time and you will have a working dashboard for your own business account.</p>
+  <div class="toc">
+    <div class="toc-row"><span class="n">00</span><span class="t">The foundation</span><span class="d">app shell, database, design system</span></div>
+    <div class="toc-row"><span class="n">01</span><span class="t">Competitor Intelligence</span><span class="d">weekly brief, hooks, top posts</span></div>
+    <div class="toc-row"><span class="n">02</span><span class="t">Carousel Generator</span><span class="d">hook in, finished slides out</span></div>
+    <div class="toc-row"><span class="n">03</span><span class="t">Content Planner</span><span class="d">a month of ideas on a calendar</span></div>
+    <div class="toc-row"><span class="n">04</span><span class="t">Hook Bank</span><span class="d">save and reuse what works</span></div>
+    <div class="toc-row"><span class="n">05</span><span class="t">Post Scheduler</span><span class="d">compose, queue, publish</span></div>
+  </div>
+  <div class="footer"><span>@frame.gen.studio</span><span>Good AI video is not fast. It's strategic.</span></div>
+</div>
+
+<!-- ═══════════ HOW TO USE ═══════════ -->
+<div class="page">
+  <div class="kicker">Before you start</div>
+  <h2>How to use these prompts</h2>
+  <p class="lead">Each prompt is self-contained and written for an AI coding agent — Claude Code, Cursor, or similar. You do not need to know how to code. You need to know your brand.</p>
+
+  <h3>The order matters</h3>
+  <p>Run prompt 00 first — it builds the shell every other view plugs into. After that, add views in any order. One prompt per session works best: let the agent finish, click through the result in your browser, then move to the next.</p>
+
+  <h3>Personalize before you paste</h3>
+  <ul class="checks">
+    <li>Replace anything in [BRACKETS] with your own details — your niche, your competitors, your brand colors.</li>
+    <li>Write a short BRAND.md file first: who you are, your content pillars, your voice, what you never say. Every AI feature gets dramatically better when the agent can read it.</li>
+    <li>Keep your API keys in a .env file. Never paste them into a prompt.</li>
+  </ul>
+
+  <h3>What you will need</h3>
+  <ul class="checks">
+    <li>An Anthropic API key — for the analysis and writing features (Claude does the strategy work).</li>
+    <li>A PostgreSQL database — free tiers on Neon or Supabase are enough.</li>
+    <li>Optional: an image-generation API for the carousel visuals, and a posting API (or Meta Graph API access) for the scheduler.</li>
+  </ul>
+
+  <div class="tip"><b>The honest part:</b> the dashboard will not make your content good. It removes the friction — the research, the formatting, the scheduling — so your judgment has room to work. That part stays yours.</div>
+
+  <div class="footer"><span>@frame.gen.studio</span><span>02</span></div>
+</div>
+
+<!-- ═══════════ 00 FOUNDATION ═══════════ -->
+<div class="page">
+  <div class="viewnum">PROMPT 00</div>
+  <h2>The <span class="em">foundation</span></h2>
+  <p>A single-page app: fixed sidebar, five views, one warm editorial design system. Everything else builds on this.</p>
+
+  <div class="prompt">
+    <div class="plabel">Copy from here</div>
+    <pre>Build a single-page content dashboard web app for my business Instagram account.
+
+STACK
+- Python Flask backend, PostgreSQL for storage (connection string from
+  DATABASE_URL in a .env file), vanilla JavaScript frontend — no framework,
+  one HTML template, one app.js, one style.css.
+- Organize the backend as Flask blueprints (one file per feature) and a db/
+  package with one module per table. Create tables automatically on startup
+  with CREATE TABLE IF NOT EXISTS.
+
+LAYOUT
+- Fixed left sidebar: my logo, a list of competitors I track, and a "run
+  analysis" button.
+- Main area with a horizontal nav of 5 views: Intelligence, Carousel
+  Generator, Planner, Hook Bank, Scheduler. Only one view is visible at a
+  time. Use a single resetNav() helper that hides ALL views and deactivates
+  ALL nav buttons before showing the selected one — never toggle views
+  individually (that causes two views showing at once).
+- Each view loads its data from JSON endpoints under /api/ and renders
+  client-side.
+
+DESIGN SYSTEM
+- Warm off-white background [#fbfbf9], near-black ink text [#111111], one
+  red accent [#d24034] used sparingly. Never pure white or pure black.
+- Card-based layout: white cards, 1.5px solid borders in a warm gray,
+  10-14px rounded corners, generous padding.
+- Typography: bold grotesque display font for headings, a clean sans for
+  body, a monospace font for numbers and stats. Editorial, magazine-like,
+  no gradients, no shadows heavier than a whisper.
+- My business: [DESCRIBE YOUR BUSINESS IN ONE SENTENCE].
+
+Start the dev server on port 5555 and confirm the empty shell renders with
+all five views switchable.</pre>
+  </div>
+
+  <div class="tip"><b>Why vanilla JS:</b> no build step means the agent iterates faster and you can read every file. For a tool only you use, a framework is overhead.</div>
+
+  <div class="footer"><span>@frame.gen.studio</span><span>03</span></div>
+</div>
+
+<!-- ═══════════ 01 INTELLIGENCE ═══════════ -->
+<div class="page">
+  <div class="viewnum">PROMPT 01</div>
+  <h2>Competitor <span class="em">Intelligence</span></h2>
+  <p>The view that earns the dashboard its keep. It watches your competitors, extracts what works, and turns it into a weekly brief you can act on.</p>
+
+  <div class="prompt">
+    <div class="plabel">Copy from here</div>
+    <pre>Add a Competitor Intelligence view to my dashboard.
+
+DATA
+- I track these competitors: [@HANDLE1, @HANDLE2, @HANDLE3, @HANDLE4].
+- Ingest their recent Instagram posts (caption, play count, like count,
+  post URL, thumbnail) via [Apify / an unofficial API / manual JSON import
+  — pick what I have access to]. Store each ingestion as a "run" so history
+  is preserved; the dashboard always shows the latest run.
+
+ANALYSIS (Claude API, model claude-opus-4-7)
+For each competitor, generate and store:
+- a 3-4 sentence strategy summary
+- content patterns (bullet list of what they repeatedly do)
+- every hook from their captions, classified by type: Question, Stat,
+  Story, Bold Claim, How-To, Controversy
+Then generate one WEEKLY BRIEF across all competitors:
+- a TL;DR paragraph, 5 key findings, trending hooks, opportunity gaps
+  (what nobody in my niche is doing that fits MY positioning), and
+  trending tools they mention
+- 3-4 carousel ideas for next week, each mapped to one of my content
+  pillars: [LIST YOUR 3-4 CONTENT PILLARS]
+Claude must read my BRAND.md and write everything in my voice.
+
+VIEW
+- Overview: stat tiles (posts analyzed, hooks collected, last run), the
+  weekly brief in a large card, opportunity gaps, carousel idea cards
+  tagged by pillar, trending tools, two charts (posting activity per
+  competitor, hook-type distribution) using Chart.js.
+- A "Recent hooks" table: thumbnail, hook text, competitor, type badge —
+  paginated, 10 per page with prev/next.
+- Clicking a competitor in the sidebar opens their report: summary, chips
+  for posting frequency and top format, content patterns, top posts (show
+  ONLY the hook per post — clicking a post opens a modal with the full
+  caption), and their best hooks.
+- Proxy competitor thumbnails through my backend so they render despite
+  CORS, and cache them.</pre>
+  </div>
+
+  <div class="footer"><span>@frame.gen.studio</span><span>04</span></div>
+</div>
+
+<!-- ═══════════ 02 CAROUSEL ═══════════ -->
+<div class="page">
+  <div class="viewnum">PROMPT 02</div>
+  <h2>Carousel <span class="em">Generator</span></h2>
+  <p>You write one hook. The system plans the narrative, generates the imagery, and renders finished slides in your brand style — then lets you fix anything by hand.</p>
+
+  <div class="prompt">
+    <div class="plabel">Copy from here</div>
+    <pre>Add a Carousel Generator view to my dashboard.
+
+INPUT
+- A textarea for my hook — it goes on slide 1 word for word, never
+  rewritten.
+- A Style select (my visual styles: [e.g. "Product", "Fashion"]) and a
+  slide-template multi-select dropdown: I pick which section templates to
+  include and in what order; Cover and CTA slides are always locked in.
+  If I pick nothing, Claude decides (5-8 slides).
+
+PIPELINE (run server-side as a background job with progress polling)
+1. Claude (claude-opus-4-7) reads my BRAND.md and plans the carousel:
+   one brand_concept (a single product/story carried across all slides),
+   per-slide headline + sub-line + an emphasis array (words to render in
+   an italic serif accent color), and an image prompt per slide.
+2. Image prompts must request TEXT-FREE photographs only — no screens,
+   signs, paper, or packaging with words. All text is overlaid later.
+   Every prompt names 3-5 palette hexes from my brand style.
+3. Generate the images with [YOUR IMAGE API — e.g. Higgsfield, Flux,
+   gpt-image-1].
+4. A Python compositor (Pillow) renders 1080x1350 slides: lays out the
+   images per template, then draws the headline/sub-line on top using my
+   brand fonts, with emphasis words in [ACCENT HEX] italic serif.
+5. The last slide is always a CTA: [YOUR CTA, e.g. "Comment PROMPTS"].
+
+REVIEW
+- Show the plan first (slides, concept, image prompts) for approval
+  before spending image credits.
+- Render finished slides in a horizontal strip. Each slide opens in a
+  browser editor where I can click any text to edit it inline, drag
+  decorations, recolor elements, and re-export the PNG at full size.
+- A download button zips all slides, ready to upload.</pre>
+  </div>
+
+  <div class="tip"><b>The rule that saves the whole feature:</b> never let the image model write words. It will mangle them. Generate clean photographs and draw the text in code — that is what makes slides look designed instead of generated.</div>
+
+  <div class="footer"><span>@frame.gen.studio</span><span>05</span></div>
+</div>
+
+<!-- ═══════════ 03 PLANNER ═══════════ -->
+<div class="page">
+  <div class="viewnum">PROMPT 03</div>
+  <h2>Content <span class="em">Planner</span></h2>
+  <p>A month at a glance. Every idea has a date and a pillar, so "what do I post today" stops being a question.</p>
+
+  <div class="prompt">
+    <div class="plabel">Copy from here</div>
+    <pre>Add a Content Planner view to my dashboard.
+
+- A monthly calendar grid (Monday-first), with prev/next month navigation
+  and a "today" highlight.
+- Each day cell holds zero or more idea chips. An idea has: date, text,
+  a type from my content pillars [LIST YOUR PILLARS, e.g. pain-led,
+  educational, project-showcase, tool-tip], and optional notes.
+- Color-code the chips by type — muted editorial tints, not neon.
+- Click an empty day to add an idea (inline form: text, type select,
+  notes). Click an existing chip to edit or delete it. Ideas can be
+  dragged to another day.
+- Store ideas in a planner_ideas table with full CRUD endpoints under
+  /api/planner/.
+- Add a "send to scheduler" action on each idea that pre-fills the
+  Scheduler compose form with the idea text.
+- Below the calendar, show a small legend of my pillars and a count of
+  planned vs empty days this month.</pre>
+  </div>
+
+  <h3>Why pillars and not just notes</h3>
+  <p>Typing ideas into a calendar is easy. The pillar tag is what shows you, at a glance, that you have planned twelve product posts and zero educational ones — the imbalance you cannot see in a notes app.</p>
+
+  <div class="footer"><span>@frame.gen.studio</span><span>06</span></div>
+</div>
+
+<!-- ═══════════ 04 HOOK BANK ═══════════ -->
+<div class="page">
+  <div class="viewnum">PROMPT 04</div>
+  <h2>Hook <span class="em">Bank</span></h2>
+  <p>Every scroll-stopping first line you meet, saved with enough context to reuse it. Your future captions start here instead of from a blank page.</p>
+
+  <div class="prompt">
+    <div class="plabel">Copy from here</div>
+    <pre>Add a Hook Bank view to my dashboard.
+
+- A hook entry has: the hook text, a reusable template version of it
+  (e.g. "I tested [X] so you don't have to"), a type (Question, Stat,
+  Story, Bold Claim, How-To, Controversy), a niche tag, view count of
+  the post I found it in, the creator handle, and the post URL.
+- "Save a hook" form at the top — collapsed by default behind a toggle
+  header with a chevron, so the list stays the hero of the page.
+- The list: one card per hook showing the text, type badge (color-coded
+  per type), niche, formatted view count, creator, and a link to the
+  source post. Newest first.
+- Filters: a search box (matches text, template, and creator) plus
+  facet chips for type and niche, built from whatever values exist in
+  the data. Filters combine.
+- Full CRUD under /api/hook-bank/ with a hook_bank table.
+- Expose a "pick from bank" modal that other views can open (the
+  Scheduler compose form will use it): searchable list, click to select,
+  returns the hook text to the caller.</pre>
+  </div>
+
+  <h3>The template field is the point</h3>
+  <p>A saved hook is trivia. A saved template is an asset. "This founder rebuilt her funnel in 4 days" becomes "This [WHO] [did the hard thing] in [timeframe]" — and now it works for your niche, not theirs.</p>
+
+  <div class="footer"><span>@frame.gen.studio</span><span>07</span></div>
+</div>
+
+<!-- ═══════════ 05 SCHEDULER ═══════════ -->
+<div class="page">
+  <div class="viewnum">PROMPT 05</div>
+  <h2>Post <span class="em">Scheduler</span></h2>
+  <p>Compose once, queue it, and let the dashboard remember what went out and when. The queue is your publishing memory.</p>
+
+  <div class="prompt">
+    <div class="plabel">Copy from here</div>
+    <pre>Add a Post Scheduler view to my dashboard.
+
+COMPOSE
+- A "Compose post" card — collapsed by default behind a toggle header.
+- Fields: caption textarea with live character count, a "pick from Hook
+  Bank" button that opens the bank's picker modal and inserts the chosen
+  hook as the first line, optional fields for angle and CTA, media upload
+  (image or video, previewed inline), and a datetime picker.
+- Two actions: "Schedule" and "Publish now".
+
+PUBLISHING
+- Publish through [YOUR POSTING API — e.g. Meta Graph API, or a service
+  like Zernio/Buffer]. Store every post locally in a scheduled_posts
+  table regardless: caption, media path, scheduled_for, account, status,
+  external post id.
+- Status flow: scheduled -> posted (flip it lazily whenever the queue is
+  fetched and scheduled_for is in the past) / published (via publish
+  now) / failed.
+
+QUEUE
+- "Upcoming queue" list: one card per post — thumbnail, first line of
+  the caption, scheduled date, and a status badge (green scheduled,
+  indigo posted, red failed).
+- Clicking a card opens a detail modal with everything: full caption
+  (line breaks preserved), status, scheduled and posted times, account,
+  hook, angle, CTA, and the media preview. Delete button with a
+  confirm step, stopPropagation so it doesn't open the modal.
+- Sort: soonest first, posted items sink below upcoming ones.</pre>
+  </div>
+
+  <div class="footer"><span>@frame.gen.studio</span><span>08</span></div>
+</div>
+
+<!-- ═══════════ CLOSING ═══════════ -->
+<div class="page">
+  <div class="kicker">After the build</div>
+  <h2>Make it <span class="em">yours</span></h2>
+
+  <h3>Iterate with screenshots</h3>
+  <p>The fastest way to fix UI you do not like: screenshot it, give it to the agent, and say what feels wrong ("the labels don't align with the buttons", "too much text on these cards"). Concrete beats abstract every time.</p>
+
+  <h3>Feed it your voice, not ours</h3>
+  <p>Every prompt above leans on a BRAND.md file. Spend an hour on it. Who you serve, your 3-4 content pillars, your tone rules, the words you never use. It is the difference between AI output you post and AI output you rewrite.</p>
+
+  <h3>Seed it, then trust it</h3>
+  <p>Ask the agent to write a small seed script with realistic demo data first — you will find ten UX problems in a filled dashboard that an empty one hides. Tag the demo rows so one command deletes them later.</p>
+
+  <h3>What we learned building ours</h3>
+  <ul class="checks">
+    <li>One view per prompt session. Agents finish small scopes well and large scopes halfway.</li>
+    <li>Keep the AI calls server-side and the key in .env — never in frontend code.</li>
+    <li>Store every analysis run instead of overwriting. Your past briefs become training data for better future ones.</li>
+    <li>The dashboard organizes the work. The judgment — what to post, what to skip, what sounds like you — never left your side of the table.</li>
+  </ul>
+
+  <div class="footer"><span>@frame.gen.studio</span><span>09</span></div>
+</div>
+
+<!-- ═══════════ TIERS ═══════════ -->
+<div class="page">
+  <div class="kicker">If you want to skip the build</div>
+  <h2>Three ways to <span class="em">get there</span></h2>
+  <p class="lead">This guide is the free tier. If you would rather start from a working system than a blank folder, there are two more.</p>
+
+  <div class="tiers">
+    <div class="tier">
+      <div class="price">Free<small>This guide</small></div>
+      <div>
+        <h4>The prompts</h4>
+        <p>The six prompts in this PDF, the build order, and the lessons from building ours. You bring an AI coding agent and an afternoon.</p>
+        <p class="dm">You are holding it.</p>
+      </div>
+    </div>
+
+    <div class="tier hot">
+      <div class="price"><span class="red">$20</span><small>Code + skill</small></div>
+      <div>
+        <h4>My complete codebase, plus a Claude skill that sets it up for you</h4>
+        <p>You get the full source of my dashboard — every view, the database schema, the AI pipelines — together with a ready-made Claude Code skill. Open the project, run the skill, and it walks Claude through setting everything up on your machine and rebranding it to your business. Zero to a running dashboard in one session.</p>
+        <p class="dm">DM "CODE" to @frame.gen.studio</p>
+      </div>
+    </div>
+
+    <div class="tier">
+      <div class="price"><span class="red">$300</span><small>Done for you</small></div>
+      <div>
+        <h4>I set the dashboard up for you</h4>
+        <p>I configure the whole system around your account: your brand tokens and fonts, your content pillars, your competitors, and prompts tuned to your voice — so the generations come out consistent from day one and the intelligence data is tailored to your niche, not a template. You start with a dashboard that already knows your business.</p>
+        <p class="dm">DM "SETUP" to @frame.gen.studio</p>
+      </div>
+    </div>
+  </div>
+
+  <p style="margin-top:30px; font-family:'Bricolage',sans-serif; font-weight:800; font-size:15pt;">Built by <span class="em">@frame.gen.studio</span></p>
+  <p>We make AI video and content systems for ecommerce brands — with a human in the loop, on purpose. If you build your dashboard with these prompts, tag us. We read everything.</p>
+
+  <div class="footer"><span>@frame.gen.studio</span><span>Good AI video is not fast. It's strategic.</span></div>
+</div>
+
+</body>
+</html>
